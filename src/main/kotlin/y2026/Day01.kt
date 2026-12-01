@@ -47,9 +47,16 @@ object Day01 {
             .reduce { a, b -> a * b }
             .toString()
 
-    fun solve2(input: List<Int>): String {
-        TODO()
-    }
+    fun solve2(input: List<Int>): String =
+        input
+            .groupBy { it }
+            .asSequence()
+            .map { it.key to it.value.size }
+            .sortedBy { it.second }
+            .take(3)
+            .map { it.first }
+            .reduce { a, b -> a * b }
+            .toString()
 
     const val EXAMPLE_1 = """57
 57
@@ -76,7 +83,7 @@ object Day01 {
 
     const val ANSWER_1 = "186276"
 
-    const val EXAMPLE_2 = """"""
+    const val EXAMPLE_2 = EXAMPLE_1
 
-    const val ANSWER_2 = ""
+    const val ANSWER_2 = "193050"
 }
