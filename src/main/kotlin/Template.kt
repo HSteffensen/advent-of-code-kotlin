@@ -5,7 +5,7 @@ import kotlin.time.measureTime
 fun main(): Unit =
     runAvoidingWeirdGradleProblems {
         with(DayX) {
-            val input = readInput(2025, DAY)
+            val input = readInput(YEAR, DAY)
 
             measureTime {
                 check(solve1(parseInput(EXAMPLE_1)) == ANSWER_1) { "Example 1 failed" }
@@ -24,6 +24,7 @@ fun main(): Unit =
     }
 
 object DayX {
+    val YEAR: Int = TODO()
     val DAY: Int = TODO()
 
     fun parseInput(input: String): List<String> = TODO()
