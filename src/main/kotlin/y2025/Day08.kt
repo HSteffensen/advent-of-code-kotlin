@@ -9,7 +9,7 @@ import kotlin.math.sqrt
 fun main(): Unit =
     runAvoidingWeirdGradleProblems {
         with(Day8) {
-            val input = readInput(DAY)
+            val input = readInput(2025, DAY)
             check(solve1(parseInput(EXAMPLE_1), 10) == ANSWER_1) { "Example 1 failed" }
             println(solve1(parseInput(input)))
             check(solve2(parseInput(EXAMPLE_1)) == ANSWER_2) { "Example 2 failed" }

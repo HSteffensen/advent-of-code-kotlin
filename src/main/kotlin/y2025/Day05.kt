@@ -7,7 +7,7 @@ import kotlin.math.max
 fun main(): Unit =
     runAvoidingWeirdGradleProblems {
         with(Day5) {
-            val input = readInput(DAY)
+            val input = readInput(2025, DAY)
             check(solve1(parseInput(EXAMPLE_1)) == ANSWER_1) { "Example 1 failed" }
             println(solve1(parseInput(input)))
             val example2 = solve2(parseInput(EXAMPLE_1))
