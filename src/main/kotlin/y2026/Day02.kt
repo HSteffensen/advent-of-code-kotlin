@@ -2,35 +2,14 @@ package com.hsteffensen.y2026
 
 import com.hsteffensen.readInput
 import com.hsteffensen.runAvoidingWeirdGradleProblems
-import kotlin.time.measureTime
+import com.hsteffensen.runSolution
 
 fun main(): Unit =
     runAvoidingWeirdGradleProblems {
         with(Day02) {
             val input = readInput(YEAR, DAY)
-
-            measureTime {
-                check(solve1(parseInput(EXAMPLE_1_1)) == ANSWER_1_1) { "Part 1 example 1 failed" }
-            }.also { println("Part 1 example 1 finished in $it") }
-            measureTime {
-                check(solve1(parseInput(EXAMPLE_1_2)) == ANSWER_1_2) { "Part 1 example 2 failed" }
-            }.also { println("Part 1 example 2 finished in $it") }
-            measureTime {
-                check(solve1(parseInput(EXAMPLE_1_3)) == ANSWER_1_3) { "Part 1 example 3 failed" }
-            }.also { println("Part 1 example 3 finished in $it") }
-            measureTime {
-                check(solve1(parseInput(EXAMPLE_1_4)) == ANSWER_1_4) { "Part 1 example 4 failed" }
-            }.also { println("Part 1 example 4 finished in $it") }
-            measureTime {
-                println(solve1(parseInput(input)))
-            }.also { println("Part 1 finished in $it") }
-
-            measureTime {
-                check(solve2(parseInput(EXAMPLE_2)) == ANSWER_2) { "Example 2 failed" }
-            }.also { println("Part 2 example 1 finished in $it") }
-            measureTime {
-                println(solve2(parseInput(input)))
-            }.also { println("Part 2 finished in $it") }
+            runSolution(1, ::parseInput, ::solve1, EXAMPLES_1, input)
+            runSolution(2, ::parseInput, ::solve2, EXAMPLES_2, input)
         }
     }
 
@@ -57,9 +36,7 @@ object Day02 {
         return total.toString()
     }
 
-    fun solve2(input: List<Char>): String {
-        TODO()
-    }
+    fun solve2(input: List<Char>): String = solve1(reorder(input))
 
     private fun colorValue(color: Char): Int =
         when (color) {
@@ -72,23 +49,29 @@ object Day02 {
             else -> throw IllegalArgumentException("Unexpected color: $color")
         }
 
-    const val EXAMPLE_1_1 = """obbvb"""
+    private fun reorder(input: List<Char>): List<Char> {
+        val counts = input.groupBy { it }
+        return List(counts['r'].orEmpty().size) { 'r' } +
+            List(counts['v'].orEmpty().size) { 'v' } +
+            List(counts['b'].orEmpty().size) { 'b' } +
+            List(counts['g'].orEmpty().size) { 'g' } +
+            List(counts['y'].orEmpty().size) { 'y' } +
+            List(counts['o'].orEmpty().size) { 'o' }
+    }
 
-    const val ANSWER_1_1 = "16"
+    val EXAMPLES_1 =
+        listOf(
+            """obbvb""" to "16",
+            """roygbv""" to "11",
+            """vbgyor""" to "30",
+            """vvvvvv""" to "35",
+        )
 
-    const val EXAMPLE_1_2 = """roygbv"""
-
-    const val ANSWER_1_2 = "11"
-
-    const val EXAMPLE_1_3 = """vbgyor"""
-
-    const val ANSWER_1_3 = "30"
-
-    const val EXAMPLE_1_4 = """vvvvvv"""
-
-    const val ANSWER_1_4 = "35"
-
-    const val EXAMPLE_2 = """"""
-
-    const val ANSWER_2 = ""
+    val EXAMPLES_2 =
+        listOf(
+            """rybryb""" to "32",
+            """vrvbvg""" to "33",
+            """groovyyoyo""" to "55",
+            """roygbvroygbvroygbv""" to "103",
+        )
 }

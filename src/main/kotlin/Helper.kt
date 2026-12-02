@@ -2,6 +2,7 @@ package com.hsteffensen
 
 import java.io.File
 import kotlin.system.exitProcess
+import kotlin.time.measureTime
 
 fun readInput(
     year: Int,
@@ -18,3 +19,21 @@ fun <T> runAvoidingWeirdGradleProblems(f: () -> T) =
         e.printStackTrace()
         exitProcess(0)
     }
+
+fun <T> runSolution(
+    part: Int,
+    parseInput: (String) -> T,
+    solution: (T) -> String,
+    examples: List<Pair<String, String>>,
+    input: String,
+) {
+    for ((index, example) in examples.withIndex()) {
+        val (input, expected) = example
+        measureTime {
+            check(solution(parseInput(input)) == expected) { "Part $part example ${index + 1} failed" }
+        }.also { println("Part $part example ${index + 1} finished in $it") }
+    }
+    measureTime {
+        println(solution(parseInput(input)))
+    }.also { println("Part $part finished in $it") }
+}

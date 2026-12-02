@@ -1,25 +1,14 @@
 package com.hsteffensen
 
-import kotlin.time.measureTime
+import com.hsteffensen.y2026.Day02.EXAMPLES_1
+import com.hsteffensen.y2026.Day02.EXAMPLES_2
 
 fun main(): Unit =
     runAvoidingWeirdGradleProblems {
         with(DayX) {
             val input = readInput(YEAR, DAY)
-
-            measureTime {
-                check(solve1(parseInput(EXAMPLE_1)) == ANSWER_1) { "Example 1 failed" }
-            }.also { println("Part 1 example 1 finished in $it") }
-            measureTime {
-                println(solve1(parseInput(input)))
-            }.also { println("Part 1 finished in $it") }
-
-            measureTime {
-                check(solve2(parseInput(EXAMPLE_2)) == ANSWER_2) { "Example 2 failed" }
-            }.also { println("Part 2 example 1 finished in $it") }
-            measureTime {
-                println(solve2(parseInput(input)))
-            }.also { println("Part 2 finished in $it") }
+            runSolution(1, ::parseInput, ::solve1, EXAMPLES_1, input)
+            runSolution(2, ::parseInput, ::solve2, EXAMPLES_2, input)
         }
     }
 
@@ -37,11 +26,7 @@ object DayX {
         TODO()
     }
 
-    const val EXAMPLE_1 = """"""
+    val EXAMPLE_1 = listOf("""input""" to "answer")
 
-    const val ANSWER_1 = ""
-
-    const val EXAMPLE_2 = """"""
-
-    const val ANSWER_2 = ""
+    val EXAMPLE_2 = listOf("""input""" to "answer")
 }
