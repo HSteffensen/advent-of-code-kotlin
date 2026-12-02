@@ -30,7 +30,8 @@ fun <T> runSolution(
     for ((index, example) in examples.withIndex()) {
         val (input, expected) = example
         measureTime {
-            check(solution(parseInput(input)) == expected) { "Part $part example ${index + 1} failed" }
+            val exampleAnswer = solution(parseInput(input))
+            check(exampleAnswer == expected) { "Part $part example ${index + 1} failed. Expected '$expected', got '$exampleAnswer'" }
         }.also { println("Part $part example ${index + 1} finished in $it") }
     }
     measureTime {
