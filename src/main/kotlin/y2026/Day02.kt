@@ -50,13 +50,13 @@ object Day02 {
         }
 
     private fun reorder(input: List<Char>): List<Char> {
-        val counts = input.groupBy { it }
-        return List(counts['r'].orEmpty().size) { 'r' } +
-            List(counts['v'].orEmpty().size) { 'v' } +
-            List(counts['b'].orEmpty().size) { 'b' } +
-            List(counts['g'].orEmpty().size) { 'g' } +
-            List(counts['y'].orEmpty().size) { 'y' } +
-            List(counts['o'].orEmpty().size) { 'o' }
+        val grouped = input.groupBy { it }
+        return grouped['r'].orEmpty() +
+            grouped['v'].orEmpty() +
+            grouped['b'].orEmpty() +
+            grouped['g'].orEmpty() +
+            grouped['y'].orEmpty() +
+            grouped['o'].orEmpty()
     }
 
     val EXAMPLES_1 =
