@@ -10,6 +10,7 @@ fun main(): Unit =
             val input = readInput(YEAR, DAY)
             runSolution(1, ::parseInput, ::solve1, EXAMPLES_1, input)
             runSolution(2, ::parseInput, ::solve2, EXAMPLES_2, input)
+            runSolution(2, ::parseInput, ::solve2Alt, EXAMPLES_2, input)
         }
     }
 
@@ -37,6 +38,61 @@ object Day02 {
     }
 
     fun solve2(input: List<Char>): String = solve1(reorder(input))
+
+    fun solve2Alt(input: List<Char>): String {
+        val hasR = 'r' in input
+        val hasO = 'o' in input
+        val hasY = 'y' in input
+        val hasG = 'g' in input
+        val hasB = 'b' in input
+        val hasV = 'v' in input
+        val changeTotal =
+            solve1(
+                listOfNotNull(
+                    'r'.takeIf { hasR },
+                    'v'.takeIf { hasV },
+                    'b'.takeIf { hasB },
+                    'g'.takeIf { hasG },
+                    'y'.takeIf { hasY },
+                    'o'.takeIf { hasO },
+                ),
+            ).toInt()
+        val stayTotal =
+            (
+                input.size -
+                    if (hasR) {
+                        1
+                    } else {
+                        0
+                    } -
+                    if (hasO) {
+                        1
+                    } else {
+                        0
+                    } -
+                    if (hasY) {
+                        1
+                    } else {
+                        0
+                    } -
+                    if (hasG) {
+                        1
+                    } else {
+                        0
+                    } -
+                    if (hasB) {
+                        1
+                    } else {
+                        0
+                    } -
+                    if (hasV) {
+                        1
+                    } else {
+                        0
+                    }
+            ) * 6
+        return (changeTotal + stayTotal).toString()
+    }
 
     private fun colorValue(color: Char): Int =
         when (color) {
