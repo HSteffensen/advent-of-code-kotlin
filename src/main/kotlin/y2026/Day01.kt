@@ -26,7 +26,6 @@ fun main(): Unit =
     }
 
 object Day01 {
-    const val YEAR: Int = 2026
     const val DAY: Int = 1
 
     fun parseInput(input: String): List<Int> =

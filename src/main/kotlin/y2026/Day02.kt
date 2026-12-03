@@ -15,7 +15,6 @@ fun main(): Unit =
     }
 
 object Day02 {
-    const val YEAR: Int = 2026
     const val DAY: Int = 2
 
     fun parseInput(input: String): List<Char> = input.trim().toList()

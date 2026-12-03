@@ -6,7 +6,7 @@ import com.hsteffensen.runAvoidingWeirdGradleProblems
 fun main(): Unit =
     runAvoidingWeirdGradleProblems {
         with(Day01) {
-            val input = readInput(2025, DAY)
+            val input = readInput(YEAR, DAY)
             check(solve1(parseInput(EXAMPLE_1)) == ANSWER_1) { "Example 1 failed" }
             println(solve1(parseInput(input)))
             check(solve2(parseInput(EXAMPLE_1)) == ANSWER_2) { "Example 2 failed" }

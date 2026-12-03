@@ -1,8 +1,5 @@
 package com.hsteffensen
 
-import com.hsteffensen.y2026.Day02.EXAMPLES_1
-import com.hsteffensen.y2026.Day02.EXAMPLES_2
-
 fun main(): Unit =
     runAvoidingWeirdGradleProblems {
         with(DayX) {
@@ -13,20 +10,21 @@ fun main(): Unit =
     }
 
 object DayX {
-    val YEAR: Int = TODO()
     val DAY: Int = TODO()
 
-    fun parseInput(input: String): List<String> = TODO()
+    typealias INPUT = List<String>
 
-    fun solve1(input: List<String>): String {
+    fun parseInput(input: String): INPUT = TODO()
+
+    fun solve1(input: INPUT): String {
         TODO()
     }
 
-    fun solve2(input: List<String>): String {
+    fun solve2(input: INPUT): String {
         TODO()
     }
 
-    val EXAMPLE_1 = listOf("""input""" to "answer")
+    val EXAMPLES_1 = listOf("""input""" to "answer")
 
-    val EXAMPLE_2 = listOf("""input""" to "answer")
+    val EXAMPLES_2 = listOf("""input""" to "answer")
 }

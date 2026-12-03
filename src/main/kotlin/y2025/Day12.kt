@@ -7,7 +7,7 @@ import kotlin.time.measureTime
 fun main(): Unit =
     runAvoidingWeirdGradleProblems {
         with(Day12) {
-            val input = readInput(2025, DAY)
+            val input = readInput(YEAR, DAY)
 
 //            measureTime {
 //                check(solve1(parseInput(EXAMPLE_1)) == ANSWER_1) { "Example 1 failed" }
