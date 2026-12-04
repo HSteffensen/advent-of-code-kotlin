@@ -43,9 +43,7 @@ object Day04 {
         return instructionCount
     }
 
-    fun solve2(input: INPUT): String {
-        TODO()
-    }
+    fun solve2(input: INPUT): String = solve1(listOf(input.joinToString("")))
 
     val EXAMPLES_1 =
         listOf(
@@ -64,5 +62,22 @@ o??v???y
 """ to "16",
         )
 
-    val EXAMPLES_2 = listOf("""input""" to "answer")
+    val EXAMPLES_2 =
+        listOf(
+            """rro??
+?g
+?g???
+??r?????
+??g?
+??
+yy?v?o
+???v
+b?g??
+?y??v?or
+????r?o
+??
+?????
+?r??v?r
+""" to "16",
+        )
 }
