@@ -11,6 +11,8 @@ fun main(): Unit =
             val input = readInput(YEAR, DAY)
             runSolution(1, ::parseInput, ::solve1, EXAMPLES_1, input, readWrongAnswers(YEAR, DAY, 1))
             runSolution(2, ::parseInput, ::solve2, EXAMPLES_2, input, readWrongAnswers(YEAR, DAY, 2))
+            runSolution(1, ::parseInput, ::solve1Alt, EXAMPLES_1, input, readWrongAnswers(YEAR, DAY, 1))
+            runSolution(2, ::parseInput, ::solve2Alt, EXAMPLES_2, input, readWrongAnswers(YEAR, DAY, 2))
         }
     }
 
@@ -44,6 +46,24 @@ object Day04 {
     }
 
     fun solve2(input: INPUT): String = solve1(listOf(input.joinToString("")))
+
+    fun solve1Alt(input: INPUT): String = input.sumOf { solve1LineAlt(it) }.toString()
+
+    private fun solve1LineAlt(line: String): Int {
+        tryInstructionCount@ for (instructionCount in 1..<line.length) {
+            checkOutputChar@ for ((i, c) in line.withIndex()) {
+                if (c == '?') continue@checkOutputChar
+                compareCongruentInstructions@ for (j in (i..<line.length step instructionCount)) {
+                    if (line[j] == '?' || line[j] == c) continue@compareCongruentInstructions
+                    continue@tryInstructionCount
+                }
+            }
+            return instructionCount
+        }
+        return line.length
+    }
+
+    fun solve2Alt(input: INPUT): String = solve1Alt(listOf(input.joinToString("")))
 
     val EXAMPLES_1 =
         listOf(
