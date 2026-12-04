@@ -12,6 +12,20 @@ fun readInput(
         File("./.local/y$year/day${day.toString().padStart(2, '0')}/input.txt").readText(Charsets.UTF_8)
     }
 
+fun readWrongAnswers(
+    year: Int,
+    day: Int,
+    part: Int,
+): Collection<String> =
+    runAvoidingWeirdGradleProblems {
+        File("./.local/y$year/day${day.toString().padStart(2, '0')}/wrong$part.txt")
+            .takeIf { it.exists() }
+            ?.readText(Charsets.UTF_8)
+            ?.trim()
+            ?.lines()
+            .orEmpty()
+    }
+
 fun <T> runAvoidingWeirdGradleProblems(f: () -> T) =
     try {
         f()
@@ -26,6 +40,7 @@ fun <T> runSolution(
     solution: (T) -> String,
     examples: List<Pair<String, String>>,
     input: String,
+    wrongAnswers: Collection<String> = emptyList(),
 ) {
     for ((index, example) in examples.withIndex()) {
         val (input, expected) = example
@@ -35,6 +50,11 @@ fun <T> runSolution(
         }.also { println("Part $part example ${index + 1} finished in $it") }
     }
     measureTime {
-        println(solution(parseInput(input)))
+        val answer = solution(parseInput(input))
+        if (answer in wrongAnswers) {
+            println("WRONG answer: $answer")
+        } else {
+            println(answer)
+        }
     }.also { println("Part $part finished in $it") }
 }

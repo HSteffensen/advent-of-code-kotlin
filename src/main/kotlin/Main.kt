@@ -15,4 +15,4 @@ fun main() {
     }
 }
 
-const val YEAR = 2025 // just to make the Template compile ok, without risk of accidentally copy/pasting it as part of the template
+val YEAR: Int = TODO() // just to make the Template compile ok, without risk of accidentally copy/pasting it as part of the template
