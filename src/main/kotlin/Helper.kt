@@ -51,10 +51,7 @@ fun <T> runSolution(
     }
     measureTime {
         val answer = solution(parseInput(input))
-        if (answer in wrongAnswers) {
-            println("WRONG answer: $answer")
-        } else {
-            println(answer)
-        }
+        check(answer !in wrongAnswers) { "WRONG answer: $answer" }
+        println(answer)
     }.also { println("Part $part finished in $it") }
 }
