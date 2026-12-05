@@ -16,18 +16,34 @@ fun main(): Unit =
 object Day05 {
     const val DAY: Int = 5
 
-    fun append(a: String): (Int) -> Int = { b -> (b.toString() + a).toInt() }
+    fun append(a: String): (Int) -> Int =
+        { b ->
+            val nextString = b.toString() + a
+            if (nextString.length > 4) b else nextString.toInt()
+        }
 
-    fun multiply(a: Int): (Int) -> Int = { b -> a * b }
+    fun multiply(a: Int): (Int) -> Int =
+        { b ->
+            val next = a * b
+            if (next >= 10000) b else next
+        }
 
     fun divide(a: Int): (Int) -> Int = { b -> b / a }
 
     fun replace(
         a: String,
         b: String,
-    ): (Int) -> Int = { c -> c.toString().replace(a, b).toInt() }
+    ): (Int) -> Int =
+        { c ->
+            val nextString = c.toString().replace(a, b)
+            if (nextString.length > 4) c else nextString.toInt()
+        }
 
-    fun octal(): (Int) -> Int = { b -> b.toString(8).toInt() }
+    fun octal(): (Int) -> Int =
+        { b ->
+            val nextString = b.toString(8)
+            if (nextString.length > 4) b else nextString.toInt()
+        }
 
     fun backspace(): (Int) -> Int = divide(10)
 
@@ -85,7 +101,22 @@ object Day05 {
     ): Int = buttons.fold(value) { acc, function -> function(acc) }
 
     fun solve2(input: INPUT): String {
-        TODO()
+        val reachable = mutableSetOf(0)
+        findAllReachable(0, input, reachable)
+        return reachable.sum().toString()
+    }
+
+    fun findAllReachable(
+        current: Int,
+        buttons: List<(Int) -> Int>,
+        visited: MutableSet<Int>,
+    ) {
+        for (button in buttons) {
+            val next = button(current)
+            if (next in visited) continue
+            visited.add(next)
+            findAllReachable(next, buttons, visited)
+        }
     }
 
     val EXAMPLES_1 =
@@ -94,5 +125,9 @@ object Day05 {
 """ to "4268",
         )
 
-    val EXAMPLES_2 = listOf("""input""" to "answer")
+    val EXAMPLES_2 =
+        listOf(
+            """[9] [*9] [/2] [1->9] [oct] [bksp]
+""" to "35332647",
+        )
 }
