@@ -14,20 +14,25 @@ fun main(): Unit =
             val input = readInput(YEAR, DAY)
             runSolution(1, ::parseInput, ::solve1, EXAMPLES_1, input)
 
-            for ((index, example) in EXAMPLES_2.withIndex()) {
-                val (input, expected) = example
+            fun runPart2(solution: (Day06.GRID, Pair<Int, Int>, Pair<Int, Int>, Pair<Int, Int>, Int) -> String) {
+                for ((index, example) in EXAMPLES_2.withIndex()) {
+                    val (input, expected) = example
+                    measureTime {
+                        val exampleAnswer = solution(parseInput(input), 11 to 20, 10 to 22, 12 to 20, 7)
+                        check(
+                            exampleAnswer == expected,
+                        ) { "Part 2 example ${index + 1} failed. Expected '$expected', got '$exampleAnswer'" }
+                    }.also { println("Part 2 example ${index + 1} finished in $it") }
+                }
                 measureTime {
-                    val exampleAnswer = solve2At(parseInput(input), 11 to 20, 10 to 22, 12 to 20, 7)
-                    check(
-                        exampleAnswer == expected,
-                    ) { "Part 2 example ${index + 1} failed. Expected '$expected', got '$exampleAnswer'" }
-                }.also { println("Part 2 example ${index + 1} finished in $it") }
+                    val answer = solution(parseInput(input), 47 to 30, 29 to 59, 56 to 35, 2026)
+                    check(answer !in readWrongAnswers(YEAR, DAY, 2)) { "WRONG answer: $answer" }
+                    println(answer)
+                }.also { println("Part 2 finished in $it") }
             }
-            measureTime {
-                val answer = solve2At(parseInput(input), 47 to 30, 29 to 59, 56 to 35, 2026)
-                check(answer !in readWrongAnswers(YEAR, DAY, 2)) { "WRONG answer: $answer" }
-                println(answer)
-            }.also { println("Part 2 finished in $it") }
+
+            runPart2(::solve2At)
+            runPart2(::solve2AtAlt)
         }
     }
 
@@ -151,6 +156,42 @@ object Day06 {
         check(coordinates3[3] == pos3) { "Error during fixing 3 in place: expected '$pos3', got ${coordinates3[3]}" }
         val targetPos = coordinates3[target]!!
         return "${targetPos.first},${targetPos.second}"
+    }
+
+    fun solve2AtAlt(
+        input: GRID,
+        pos1: Pair<Int, Int>,
+        pos2: Pair<Int, Int>,
+        pos3: Pair<Int, Int>,
+        target: Int,
+    ): String {
+        val corners = input.filter { it.value.size == 2 }
+        val cornerDistances = corners.map { it.key to input.distancesFrom(it.key) }
+        val (_, corner1Distances) = cornerDistances.random() // fix top left corner
+        val (corner2, corner3) = cornerDistances.shuffled().sortedBy { corner1Distances[it.first]!! }.drop(1)
+        val (_, corner2Distances) = corner2 // fix top right corner
+        val (_, corner3Distances) = corner3 // fix bottom left corner
+
+        val coordinates =
+            input.keys.associateWith {
+                val x = (corner3Distances[it]!! - corner1Distances[it]!!) / 2
+                val y = (corner2Distances[it]!! - corner1Distances[it]!!) / 2
+                x to y
+            }
+
+        // fix 1 to required destination by translation
+        val dx1 = pos1.first - coordinates[1]!!.first
+        val dy1 = pos1.second - coordinates[1]!!.second
+        val coordinates1 = coordinates.mapValues { (_, it) -> it.first + dx1 to it.second + dy1 }
+        check(coordinates1[1] == pos1) { "Error during fixing 1 in place: expected '$pos1', got ${coordinates1[1]}" }
+
+        return if (coordinates1[2] != pos2 || coordinates1[3] != pos3) {
+            // try again with a different random set of corners and hope 2 and 3 are in the right spots
+            solve2AtAlt(input, pos1, pos2, pos3, target)
+        } else {
+            val targetPos = coordinates1[target]!!
+            "${targetPos.first},${targetPos.second}"
+        }
     }
 
     val EXAMPLES_1 =
