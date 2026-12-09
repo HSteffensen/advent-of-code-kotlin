@@ -9,12 +9,33 @@ fun main(): Unit =
         with(Day09) {
             val input = readInput(YEAR, DAY)
             runSolution(1, ::parseInput, ::solve1, EXAMPLES_1, input)
+            runSolution(1, ::parseInput, ::solve1Alt, EXAMPLES_1, input)
             runSolution(2, ::parseInput, ::solve2, EXAMPLES_2, input)
         }
     }
 
 object Day09 {
     const val DAY: Int = 9
+
+    enum class Direction(
+        val dx: Int,
+        val dy: Int,
+    ) {
+        UP(0, -1),
+        DOWN(0, 1),
+        LEFT(-1, 0),
+        RIGHT(1, 0),
+        ;
+
+        val opposite
+            get() =
+                when (this) {
+                    UP -> DOWN
+                    DOWN -> UP
+                    LEFT -> RIGHT
+                    RIGHT -> LEFT
+                }
+    }
 
     enum class Trace(
         val char: Char,
@@ -23,15 +44,16 @@ object Day09 {
         val connectionDown: Boolean?,
         val connectionLeft: Boolean?,
         val connectionRight: Boolean?,
+        val connectedDirections: Set<Direction>,
     ) {
-        OBSTRUCTION('#', 0, false, false, false, false),
-        DAMAGED('.', 0, null, null, null, null),
-        VERTICAL('|', 2, true, true, false, false),
-        HORIZONTAL('-', 3, false, false, true, true),
-        DOWN_RIGHT('F', 5, false, true, false, true),
-        DOWN_LEFT('7', 7, false, true, true, false),
-        UP_RIGHT('L', 11, true, false, false, true),
-        UP_LEFT('J', 13, true, false, true, false),
+        OBSTRUCTION('#', 0, false, false, false, false, emptySet()),
+        DAMAGED('.', 0, null, null, null, null, Direction.entries.toSet()),
+        VERTICAL('|', 2, true, true, false, false, setOf(Direction.UP, Direction.DOWN)),
+        HORIZONTAL('-', 3, false, false, true, true, setOf(Direction.LEFT, Direction.RIGHT)),
+        DOWN_RIGHT('F', 5, false, true, false, true, setOf(Direction.DOWN, Direction.RIGHT)),
+        DOWN_LEFT('7', 7, false, true, true, false, setOf(Direction.DOWN, Direction.LEFT)),
+        UP_RIGHT('L', 11, true, false, false, true, setOf(Direction.UP, Direction.RIGHT)),
+        UP_LEFT('J', 13, true, false, true, false, setOf(Direction.UP, Direction.LEFT)),
     }
 
     typealias TraceGrid = Map<Pair<Int, Int>, Trace>
@@ -119,60 +141,80 @@ object Day09 {
 
     fun solve1(input: TraceGrid): String = input.deduceDamagedTraces().printTime().toString()
 
-    enum class Direction {
-        UP,
-        DOWN,
-        LEFT,
-        RIGHT,
+    typealias DirectionGrid = Map<Pair<Int, Int>, Set<Direction>>
+
+    fun TraceGrid.toDirections(): DirectionGrid = mapValues { (_, it) -> it.connectedDirections }
+
+    fun DirectionGrid.toTraces(): TraceGrid =
+        mapValues { (_, directions) ->
+            Trace.entries.firstOrNull { it.connectedDirections == directions }
+                ?: Trace.DAMAGED
+        }
+
+    fun DirectionGrid.deduceAvailableDirections(): DirectionGrid {
+        var grid = this
+        var updated = true
+        while (updated) {
+            updated = false
+            grid =
+                grid.mapValues { (pos, directions) ->
+                    if (directions.size <= 2) return@mapValues directions
+                    val (x, y) = pos
+                    val connectableDirections =
+                        directions.filter { direction ->
+                            val neighborPos = x + direction.dx to y + direction.dy
+                            val neighborConnections = grid.getOrDefault(neighborPos, emptySet())
+                            val connectable = direction.opposite in neighborConnections
+                            if (!connectable) {
+                                updated = true
+                            }
+                            connectable
+                        }
+                    val forceConnectDirections =
+                        connectableDirections.filter { direction ->
+                            val neighborPos = x + direction.dx to y + direction.dy
+                            val neighborConnections = grid.getOrDefault(neighborPos, emptySet())
+                            neighborConnections.size == 2
+                        }
+                    if (forceConnectDirections.size == 2) {
+                        updated = true
+                        forceConnectDirections
+                    } else {
+                        connectableDirections
+                    }.toSet()
+                }
+        }
+        return grid
     }
+
+    fun solve1Alt(input: TraceGrid): String =
+        input
+            .toDirections()
+            .deduceAvailableDirections()
+            .toTraces()
+            .printTime()
+            .toString()
 
     private fun traceFromDirections(
         fromDirection: Direction,
         toDirection: Direction,
-    ): Trace =
-        when (val directions = setOf(fromDirection, toDirection)) {
-            setOf(Direction.UP, Direction.DOWN) -> Trace.VERTICAL
-
-            setOf(Direction.LEFT, Direction.RIGHT) -> Trace.HORIZONTAL
-
-            setOf(Direction.DOWN, Direction.RIGHT) -> Trace.DOWN_RIGHT
-
-            setOf(Direction.DOWN, Direction.LEFT) -> Trace.DOWN_LEFT
-
-            setOf(Direction.UP, Direction.RIGHT) -> Trace.UP_RIGHT
-
-            setOf(Direction.UP, Direction.LEFT) -> Trace.UP_LEFT
-
-            else -> throw IllegalStateException(
-                "Impossible set of directions during loop search $directions",
-            )
-        }
+    ): Trace = Trace.entries.first { it.connectedDirections == setOf(fromDirection, toDirection) }
 
     fun TraceGrid.searchForLoop(
         pos: Pair<Int, Int>,
         fromDirection: Direction,
-        visited: Map<Pair<Int, Int>, Trace>,
+        visited: Set<Pair<Int, Int>>,
         allLoopPositions: Set<Pair<Int, Int>>,
-    ): Map<Pair<Int, Int>, Trace>? {
+    ): MutableMap<Pair<Int, Int>, Trace>? {
 //        println(visited.prettyString())
         val (x, y) = pos
         val currentTrace = getOrDefault(pos, Trace.OBSTRUCTION)
 
-        val neighborDirections =
-            when (currentTrace) {
-                Trace.OBSTRUCTION -> return null
-                Trace.DAMAGED -> Direction.entries
-                Trace.VERTICAL -> listOf(Direction.UP, Direction.DOWN)
-                Trace.HORIZONTAL -> listOf(Direction.LEFT, Direction.RIGHT)
-                Trace.DOWN_RIGHT -> listOf(Direction.DOWN, Direction.RIGHT)
-                Trace.DOWN_LEFT -> listOf(Direction.DOWN, Direction.LEFT)
-                Trace.UP_RIGHT -> listOf(Direction.UP, Direction.RIGHT)
-                Trace.UP_LEFT -> listOf(Direction.UP, Direction.LEFT)
-            }
+        val neighborDirections = currentTrace.connectedDirections
         if (fromDirection !in neighborDirections) return null
         if (pos in visited) {
-            return if (visited.keys == allLoopPositions) {
-                visited
+            return if (visited == allLoopPositions) {
+                mutableMapOf()
             } else {
                 null
             }
@@ -197,11 +239,12 @@ object Day09 {
                 searchForLoop(
                     neighborPos,
                     newFromDirection,
-                    visited + (pos to traceFromDirections(fromDirection, toDirection)),
+                    visited + pos,
                     allLoopPositions,
                 )
             if (searchResult != null) {
                 // full loop has been found
+                searchResult[pos] = traceFromDirections(fromDirection, toDirection)
                 return searchResult
             }
         }
@@ -211,7 +254,7 @@ object Day09 {
     fun TraceGrid.deduceSingleLoop(): TraceGrid {
         val startPos = entries.first { it.value == Trace.DOWN_RIGHT }.key
         val result =
-            searchForLoop(startPos, Direction.DOWN, emptyMap(), filterValues { it != Trace.OBSTRUCTION }.keys)
+            searchForLoop(startPos, Direction.DOWN, emptySet(), filterValues { it != Trace.OBSTRUCTION }.keys)
         checkNotNull(result) { "Failed to find a loop from $startPos beginning rightward" }
         return result
     }
