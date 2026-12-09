@@ -2,7 +2,7 @@ package com.hsteffensen
 
 import java.io.File
 import kotlin.system.exitProcess
-import kotlin.time.measureTime
+import kotlin.time.measureTimedValue
 
 fun readInput(
     year: Int,
@@ -42,16 +42,15 @@ fun <T> runSolution(
     input: String,
     wrongAnswers: Collection<String> = emptyList(),
 ) {
+    println("Beginning part $part")
     for ((index, example) in examples.withIndex()) {
         val (input, expected) = example
-        measureTime {
-            val exampleAnswer = solution(parseInput(input))
-            check(exampleAnswer == expected) { "Part $part example ${index + 1} failed. Expected '$expected', got '$exampleAnswer'" }
-        }.also { println("Part $part example ${index + 1} finished in $it") }
+        val (exampleAnswer, duration) = measureTimedValue { solution(parseInput(input)) }
+        println("Part $part example ${index + 1} finished in $duration")
+        check(exampleAnswer == expected) { "Part $part example ${index + 1} failed. Expected '$expected', got '$exampleAnswer'" }
     }
-    measureTime {
-        val answer = solution(parseInput(input))
-        check(answer !in wrongAnswers) { "WRONG answer: $answer" }
-        println(answer)
-    }.also { println("Part $part finished in $it") }
+    val (answer, duration) = measureTimedValue { solution(parseInput(input)) }
+    check(answer !in wrongAnswers) { "WRONG answer: $answer" }
+    println("Part $part finished in $duration")
+    println("Part $part answer:\n$answer\n")
 }
