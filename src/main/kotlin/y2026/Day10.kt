@@ -89,14 +89,26 @@ object Day10 {
         grid: Grid<Boolean>,
         shelterPositions: Collection<Pos2d>,
     ): Int {
+        val shelterDistances = grid.grid.filterValues { it }.mapValues { countStepsToShelter(it.key, grid, shelterPositions) }
+
         fun shelterDistance(positions: Collection<Pos2d>) =
             positions.maxOf { pos ->
-                countStepsToShelter(pos, grid, shelterPositions)
+                shelterDistances.getValue(pos)
             }
         val shelterPositions = shelterPositions.toSet()
         val startPosSet = robotStartPositions.toSet()
-        val visited = mutableSetOf(startPosSet)
-        val queue = PriorityQueue<Triple<Int, Int, Set<Pos2d>>>(Comparator { a, b -> a.first.compareTo(b.first) })
+        val visited = mutableMapOf(startPosSet to 0)
+        val queue =
+            PriorityQueue<Triple<Int, Int, Set<Pos2d>>>(
+                Comparator { (aDist, aSteps), (bDist, bSteps) ->
+                    val firstComparison = (aDist + aSteps).compareTo(bDist + bSteps)
+                    if (firstComparison != 0) {
+                        firstComparison
+                    } else {
+                        aSteps.compareTo(bSteps)
+                    }
+                },
+            )
         queue.add(Triple(shelterDistance(startPosSet), 0, startPosSet))
         while (queue.isNotEmpty()) {
             val (_, steps, posSet) = queue.remove()
@@ -113,9 +125,10 @@ object Day10 {
                 if (nextPosSet == shelterPositions) {
                     return steps + 1
                 }
-                if (nextPosSet !in visited) {
-                    visited.add(nextPosSet)
-                    queue.add(Triple(steps + 1 + shelterDistance(nextPosSet), steps + 1, nextPosSet))
+                val shortestSoFar = visited[nextPosSet]
+                if (shortestSoFar == null || steps + 1 < shortestSoFar) {
+                    visited[nextPosSet] = steps + 1
+                    queue.add(Triple(shelterDistance(nextPosSet), steps + 1, nextPosSet))
                 }
             }
         }
