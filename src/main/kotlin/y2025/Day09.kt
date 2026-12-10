@@ -36,15 +36,15 @@ object Day9 {
     fun parseInput(input: String): List<Pos2d> =
         input.trim().lines().map { line ->
             val (x, y) = line.split(",")
-            x.toLong() to y.toLong()
+            Pos2d(x.toLong(), y.toLong())
         }
 
     fun solve1(input: List<Pos2d>): String {
         var largestFound = 0L
         for ((i, a) in input.withIndex()) {
             for (b in input.asSequence().drop(i + 1)) {
-                val dx = (a.first - b.first).absoluteValue + 1
-                val dy = (a.second - b.second).absoluteValue + 1
+                val dx = (a.x - b.x).absoluteValue + 1
+                val dy = (a.y - b.y).absoluteValue + 1
                 val area = dx * dy
                 largestFound = max(largestFound, area)
             }
@@ -64,13 +64,13 @@ object Day9 {
                     var currentCorner = input.last()
                     for (nextCorner in input) {
                         set(nextCorner, TileColor.RedCorner)
-                        if (currentCorner.first == nextCorner.first) {
-                            for (y in (min(currentCorner.second, nextCorner.second) + 1)..<max(currentCorner.second, nextCorner.second)) {
-                                set(currentCorner.first, y, TileColor.GreenBorder)
+                        if (currentCorner.x == nextCorner.x) {
+                            for (y in (min(currentCorner.y, nextCorner.y) + 1)..<max(currentCorner.y, nextCorner.y)) {
+                                set(currentCorner.x, y, TileColor.GreenBorder)
                             }
-                        } else if (currentCorner.second == nextCorner.second) {
-                            for (x in (min(currentCorner.first, nextCorner.first) + 1)..<max(currentCorner.first, nextCorner.first)) {
-                                set(x, currentCorner.second, TileColor.GreenBorder)
+                        } else if (currentCorner.y == nextCorner.y) {
+                            for (x in (min(currentCorner.x, nextCorner.x) + 1)..<max(currentCorner.x, nextCorner.x)) {
+                                set(x, currentCorner.y, TileColor.GreenBorder)
                             }
                         } else {
                             throw IllegalArgumentException("Connected lines are expected to share an axis")
@@ -82,8 +82,8 @@ object Day9 {
         var largestFound = 0L
         for ((i, a) in input.withIndex()) {
             for (b in input.asSequence().drop(i + 1)) {
-                val dx = (a.first - b.first).absoluteValue + 1
-                val dy = (a.second - b.second).absoluteValue + 1
+                val dx = (a.x - b.x).absoluteValue + 1
+                val dy = (a.y - b.y).absoluteValue + 1
                 val area = dx * dy
                 if (area > largestFound && tiles.allInside(a, b)) {
                     largestFound = area
@@ -97,10 +97,10 @@ object Day9 {
         a: Pos2d,
         b: Pos2d,
     ): Boolean {
-        val x1 = min(a.first, b.first)
-        val x2 = max(a.first, b.first)
-        val y1 = min(a.second, b.second)
-        val y2 = max(a.second, b.second)
+        val x1 = min(a.x, b.x)
+        val x2 = max(a.x, b.x)
+        val y1 = min(a.y, b.y)
+        val y2 = max(a.y, b.y)
         for ((borderX, borderY) in grid.keys) {
             if (borderX in (x1 + 1)..<x2 && borderY in (y1 + 1)..<y2) return false
         }

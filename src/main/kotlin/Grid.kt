@@ -1,20 +1,62 @@
 package com.hsteffensen
 
-typealias Pos2d = Pair<Long, Long>
+data class Pos2d(
+    val x: Long,
+    val y: Long,
+) {
+    constructor(x: Int, y: Int) : this(x.toLong(), y.toLong())
+
+    fun step(direction: Direction2d4) = step(direction.dx, direction.dy)
+
+    fun step(
+        dx: Long,
+        dy: Long,
+    ) = Pos2d(x + dx, y + dy)
+
+    fun neighbors4(): Collection<Pos2d> =
+        listOf(step(Direction2d4.UP), step(Direction2d4.DOWN), step(Direction2d4.LEFT), step(Direction2d4.RIGHT))
+}
+
+enum class Direction2d4(
+    val dx: Long,
+    val dy: Long,
+) {
+    UP(0, -1),
+    DOWN(0, 1),
+    LEFT(-1, 0),
+    RIGHT(1, 0),
+    ;
+
+    val opposite
+        get() =
+            when (this) {
+                UP -> DOWN
+                DOWN -> UP
+                LEFT -> RIGHT
+                RIGHT -> LEFT
+            }
+
+    val orthogonals
+        get() =
+            when (this) {
+                UP, DOWN -> setOf(LEFT, RIGHT)
+                LEFT, RIGHT -> setOf(UP, DOWN)
+            }
+}
 
 class Grid<T>(
     val grid: Map<Pos2d, T>,
 ) {
-    val minX = grid.keys.minOf { it.first }
-    val maxX = grid.keys.maxOf { it.first }
-    val minY = grid.keys.minOf { it.second }
-    val maxY = grid.keys.maxOf { it.second }
+    val minX = grid.keys.minOf { it.x }
+    val maxX = grid.keys.maxOf { it.x }
+    val minY = grid.keys.minOf { it.y }
+    val maxY = grid.keys.maxOf { it.y }
 
     fun neighbors8(pos: Pos2d): Set<Pos2d> =
         (-1..1)
             .flatMap { dx ->
                 (-1..1).mapNotNull { dy ->
-                    ((pos.first + dx) to (pos.second + dy))
+                    Pos2d((pos.x + dx), (pos.y + dy))
                         .takeIf { dx != 0 || dy != 0 }
                 }
             }.toSet()
@@ -31,7 +73,7 @@ class Grid<T>(
             y: Long,
             value: T,
         ) {
-            grid[x to y] = value
+            grid[Pos2d(x, y)] = value
         }
 
         fun set(
@@ -39,7 +81,7 @@ class Grid<T>(
             y: Int,
             value: T,
         ) {
-            grid[x.toLong() to y.toLong()] = value
+            grid[Pos2d(x.toLong(), y.toLong())] = value
         }
 
         fun set(
