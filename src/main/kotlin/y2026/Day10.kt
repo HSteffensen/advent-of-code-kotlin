@@ -1,6 +1,8 @@
 package com.hsteffensen.y2026
 
 import com.hsteffensen.*
+import java.util.PriorityQueue
+import kotlin.collections.ArrayDeque
 
 fun main(): Unit =
     runAvoidingWeirdGradleProblems {
@@ -82,9 +84,48 @@ object Day10 {
 
     fun solve1(input: INPUT): String = input.map { countStepsPart1(it).toLong() }.reduce { a, b -> a * b }.toString()
 
-    fun solve2(input: INPUT): String {
-        TODO()
+    fun countStepsToShelter(
+        robotStartPositions: Collection<Pos2d>,
+        grid: Grid<Boolean>,
+        shelterPositions: Collection<Pos2d>,
+    ): Int {
+        fun shelterDistance(positions: Collection<Pos2d>) =
+            positions.maxOf { pos ->
+                countStepsToShelter(pos, grid, shelterPositions)
+            }
+        val shelterPositions = shelterPositions.toSet()
+        val startPosSet = robotStartPositions.toSet()
+        val visited = mutableSetOf(startPosSet)
+        val queue = PriorityQueue<Triple<Int, Int, Set<Pos2d>>>(Comparator { a, b -> a.first.compareTo(b.first) })
+        queue.add(Triple(shelterDistance(startPosSet), 0, startPosSet))
+        while (queue.isNotEmpty()) {
+            val (_, steps, posSet) = queue.remove()
+            for (direction in Direction2d4.entries) {
+                val nextPosSet =
+                    posSet.mapTo(HashSet()) { pos ->
+                        val nextPos = pos.step(direction)
+                        if (grid.grid.getOrDefault(nextPos, false)) {
+                            nextPos
+                        } else {
+                            pos
+                        }
+                    }
+                if (nextPosSet == shelterPositions) {
+                    return steps + 1
+                }
+                if (nextPosSet !in visited) {
+                    visited.add(nextPosSet)
+                    queue.add(Triple(steps + 1 + shelterDistance(nextPosSet), steps + 1, nextPosSet))
+                }
+            }
+        }
+        throw IllegalStateException("Failed to find a shelter for the robot")
     }
+
+    fun countStepsPart2(robotGrid: RobotGrid): Int =
+        countStepsToShelter(robotGrid.robotStartPositions, robotGrid.grid, robotGrid.shelterPositions)
+
+    fun solve2(input: INPUT): String = input.map { countStepsPart2(it).toLong() }.reduce { a, b -> a * b }.toString()
 
     val EXAMPLES_1 =
         listOf(
@@ -142,5 +183,59 @@ object Day10 {
 """ to "48384",
         )
 
-    val EXAMPLES_2 = listOf("""input""" to "answer")
+    val EXAMPLES_2 =
+        listOf(
+            """###################
+#@#...#@....#@....#
+#.#.#.#.###.#.#####
+#...#.#.#.#.#.#...#
+#.#####.#.#.#.#.#.#
+#....S#...#S#...#S#
+###################
+""" to "21",
+            """#########################
+#@..#.#@....#@..#.#@....#
+#.###.#.#####.#.#.#####.#
+#.....#.#...#.#.#.#.#...#
+#####.#.#.###.###.#.#.###
+#....S#....S#....S#....S#
+#########################
+""" to "16",
+            """#########################
+#@..#...#@....#.#@......#
+#.#.#.#.#.#####.#.#.#####
+#.#...#.#.#.....#.#.....#
+#.#######.#.###.#.#####.#
+#...#...#.#...#.#.#...#.#
+#.#.#.###.###.#.#.###.#.#
+#.#....S#.....#S#...#..S#
+#########################
+""" to "34",
+            """###################
+#@#...#@....#@....#
+#.#.#.#.###.#.#####
+#...#.#.#.#.#.#...#
+#.#####.#.#.#.#.#.#
+#....S#...#S#...#S#
+###################
+
+#########################
+#@..#.#@....#@..#.#@....#
+#.###.#.#####.#.#.#####.#
+#.....#.#...#.#.#.#.#...#
+#####.#.#.###.###.#.#.###
+#....S#....S#....S#....S#
+#########################
+
+#########################
+#@..#...#@....#.#@......#
+#.#.#.#.#.#####.#.#.#####
+#.#...#.#.#.....#.#.....#
+#.#######.#.###.#.#####.#
+#...#...#.#...#.#.#...#.#
+#.#.#.###.###.#.#.###.#.#
+#.#....S#.....#S#...#..S#
+#########################
+""" to "11424",
+        )
 }

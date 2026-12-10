@@ -27,6 +27,8 @@ enum class Direction2d4(
     RIGHT(1, 0),
     ;
 
+    val singleChar = name.first().toString()
+
     val opposite
         get() =
             when (this) {
@@ -60,6 +62,19 @@ class Grid<T>(
                         .takeIf { dx != 0 || dy != 0 }
                 }
             }.toSet()
+
+    fun prettyString(f: (T?) -> String): String =
+        (minY..maxY).joinToString("\n") { y ->
+            (minX..maxX).joinToString("") { x -> f(grid[Pos2d(x, y)]) }
+        }
+
+    fun prettyString(f: (Pos2d, T?) -> String): String =
+        (minY..maxY).joinToString("\n") { y ->
+            (minX..maxX).joinToString("") { x ->
+                val pos = Pos2d(x, y)
+                f(pos, grid[pos])
+            }
+        }
 
     companion object {
         fun <T> build(f: Builder<T>.() -> Unit) = Builder<T>().apply(f).build()
