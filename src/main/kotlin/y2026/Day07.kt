@@ -11,6 +11,8 @@ fun main(): Unit =
             runSolution(1, ::parseInput, ::solve1, EXAMPLES_1, input)
             runSolution(1, ::parseInput, ::solve1Alt, EXAMPLES_1, input)
             runSolution(2, ::parseInput, ::solve2, EXAMPLES_2, input)
+            runSolution(1, ::parseInputSystemOfEquations, ::solve1SystemOfEquations, EXAMPLES_1, input)
+            runSolution(2, ::parseInputSystemOfEquations, ::solve2SystemOfEquations, EXAMPLES_2, input)
         }
     }
 
@@ -399,6 +401,185 @@ object Day07 {
         val grid = input.toMutableMap()
         val shovelPoint = findPointsUntil(grid, "X")!!
         return "${shovelPoint.first},${shovelPoint.second}"
+    }
+
+    data class InputSystemOfEquations(
+        val xEquations: List<List<Int>>,
+        val yEquations: List<List<Int>>,
+        val variablesInOrder: List<String>,
+    )
+
+    fun parseInputSystemOfEquations(input: String): InputSystemOfEquations {
+        val grid =
+            input
+                .trim()
+                .lines()
+                .associate { line ->
+                    val name = line.split(" ").first()
+                    name to
+                        when {
+                            line.contains(" is at ") -> {
+                                val coords = line.split(" is at ").last()
+                                val (x, y) = coords.split(",")
+                                KnownPoint(x.toInt(), y.toInt())
+                            }
+
+                            line.contains(" from ") -> {
+                                val (coords, relativePointName) = line.split(" is ").last().split(" from ")
+                                val (dx, dy) = coords.split(",")
+                                RelativePoint(relativePointName, dx.toInt(), dy.toInt())
+                            }
+
+                            line.contains(" is between ") -> {
+                                val (firstPointName, secondPointName) = line.split(" is between ").last().split(" and ")
+                                BetweenPoint(firstPointName, secondPointName)
+                            }
+
+                            else -> {
+                                throw IllegalArgumentException("Unknown input line: '$line'")
+                            }
+                        }
+                }
+        val variables: List<String> =
+            (
+                grid.keys.toList() +
+                    grid.values.flatMap {
+                        when (it) {
+                            is BetweenPoint -> listOf(it.firstPointName, it.secondPointName)
+                            is InverseBetweenPoint -> listOf(it.betweenPointName, it.acrossPointName)
+                            is KnownPoint -> emptyList()
+                            is RelativePoint -> listOf(it.referencePointName)
+                        }
+                    }
+            ).groupBy { it }.filter { (k, v) -> v.size > 1 || k == "SHOVEL" || k == "X" }.keys.sorted()
+        val xEquations =
+            grid.map { (name, instruction) ->
+                variables.map { v ->
+                    when (instruction) {
+                        // A is between B and C
+                        // A = (B+C)/2
+                        // 2A = B + C
+                        // 2A -B -C = 0
+                        is BetweenPoint -> {
+                            when (v) {
+                                name -> 2
+                                instruction.firstPointName, instruction.secondPointName -> -1
+                                else -> 0
+                            }
+                        }
+
+                        //
+                        is InverseBetweenPoint -> {
+                            throw IllegalStateException("Shouldn't be reached")
+                        }
+
+                        // A is at I,_
+                        // A.x = I
+                        is KnownPoint -> {
+                            if (v == name) 1 else 0
+                        }
+
+                        // A is +I,_ from B
+                        // A = B + I
+                        // A - B = I
+                        is RelativePoint -> {
+                            when (v) {
+                                name -> 1
+                                instruction.referencePointName -> -1
+                                else -> 0
+                            }
+                        }
+                    }
+                } +
+                    when (instruction) {
+                        is BetweenPoint -> 0
+                        is InverseBetweenPoint -> 0
+                        is KnownPoint -> instruction.x
+                        is RelativePoint -> instruction.dx
+                    }
+            }
+
+        val yEquations =
+            grid.map { (name, instruction) ->
+                variables.map { v ->
+                    when (instruction) {
+                        // A is between B and C
+                        // A = (B+C)/2
+                        // 2A = B + C
+                        // 2A -B -C = 0
+                        is BetweenPoint -> {
+                            when (v) {
+                                name -> 2
+                                instruction.firstPointName, instruction.secondPointName -> -1
+                                else -> 0
+                            }
+                        }
+
+                        //
+                        is InverseBetweenPoint -> {
+                            throw IllegalStateException("Shouldn't be reached")
+                        }
+
+                        // A is at I,_
+                        // A.x = I
+                        is KnownPoint -> {
+                            if (v == name) 1 else 0
+                        }
+
+                        // A is +I,_ from B
+                        // A = B + I
+                        // A - B = I
+                        is RelativePoint -> {
+                            when (v) {
+                                name -> 1
+                                instruction.referencePointName -> -1
+                                else -> 0
+                            }
+                        }
+                    }
+                } +
+                    when (instruction) {
+                        is BetweenPoint -> 0
+                        is InverseBetweenPoint -> 0
+                        is KnownPoint -> instruction.y
+                        is RelativePoint -> instruction.dy
+                    }
+            }
+        return InputSystemOfEquations(
+            xEquations = xEquations.filter { equation -> equation.any { it != 0 } },
+            yEquations = yEquations.filter { equation -> equation.any { it != 0 } },
+            variablesInOrder = variables,
+        )
+    }
+
+    fun solveSystemOfEquations(
+        equations: List<List<Int>>,
+        targetIndex: Int,
+    ): Int {
+        val equations = equations.map { eq -> eq.map { it.toDouble() } }.shuffled().toMutableList()
+        for (currentIndex in equations.indices) {
+            val variableIndex = TODO()
+        }
+        return equations.first { it[targetIndex].toInt() == 1 }.last().toInt()
+    }
+
+    fun InputSystemOfEquations.solveXY(target: String): Pair<Int, Int> {
+        val targetIndex = variablesInOrder.indexOf(target)
+        val solvedX = solveSystemOfEquations(xEquations, targetIndex)
+        val solvedY = solveSystemOfEquations(yEquations, targetIndex)
+        return solvedX to solvedY
+    }
+
+    fun solve1SystemOfEquations(input: InputSystemOfEquations): String {
+        val shovelPoint = input.solveXY("SHOVEL")
+        check(shovelPoint.first != 0 || shovelPoint.second != 0) { "Failed to find the shovel location" }
+        return "${shovelPoint.first},${shovelPoint.second}"
+    }
+
+    fun solve2SystemOfEquations(input: InputSystemOfEquations): String {
+        val xPoint = input.solveXY("X")
+        check(xPoint.first != 0 || xPoint.second != 0) { "Failed to find X location" }
+        return "${xPoint.first},${xPoint.second}"
     }
 
     val EXAMPLES_1 =
