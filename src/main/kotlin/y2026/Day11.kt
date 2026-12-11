@@ -41,18 +41,14 @@ object Day11 {
     sealed interface AccCondition {
         fun check(acc: Long): Boolean
 
-        data object Always : AccCondition {
-            override fun check(acc: Long): Boolean = true
-        }
-
         class LessThan(
-            private val threshold: Long,
+            val threshold: Long,
         ) : AccCondition {
             override fun check(acc: Long): Boolean = acc < threshold
         }
 
         class GreaterThan(
-            private val threshold: Long,
+            val threshold: Long,
         ) : AccCondition {
             override fun check(acc: Long): Boolean = acc > threshold
         }
@@ -60,19 +56,67 @@ object Day11 {
 
     data class AccInstruction(
         val update: AccUpdate,
-        val condition: AccCondition,
+        val condition: AccCondition?,
     ) {
-        fun apply(acc: Long): Long = if (condition.check(acc)) update.update(acc) else acc
+        fun apply(acc: Long): Long = if (condition == null || condition.check(acc)) update.update(acc) else acc
 
-        fun applyInverse(acc: Long): Collection<Long> {
+        fun applyInverse(acc: LongRange): Collection<LongRange> {
             val reverseUpdate = update.invert()
-            val prevAcc = reverseUpdate.update(acc)
-            val accPossible = !condition.check(acc)
-            val prevAccPossible = condition.check(prevAcc)
-            return listOfNotNull(
-                acc.takeIf { accPossible },
-                prevAcc.takeIf { prevAccPossible },
-            )
+            val (prevStart, prevEnd) = listOf(reverseUpdate.update(acc.first), reverseUpdate.update(acc.last)).sorted()
+            if (condition == null) return listOf(prevStart..prevEnd)
+            return when (condition) {
+                is AccCondition.LessThan -> {
+                    val prevRange =
+                        if (prevEnd <
+                            condition.threshold
+                        ) {
+                            prevStart..prevEnd
+                        } else if (prevStart <
+                            condition.threshold
+                        ) {
+                            prevStart..<condition.threshold
+                        } else {
+                            null
+                        }
+                    val accRange =
+                        if (acc.first >=
+                            condition.threshold
+                        ) {
+                            acc
+                        } else if (acc.last >= condition.threshold) {
+                            condition.threshold..acc.last
+                        } else {
+                            null
+                        }
+                    listOfNotNull(prevRange, accRange)
+                }
+
+                is AccCondition.GreaterThan -> {
+                    val prevRange =
+                        if (prevStart >
+                            condition.threshold
+                        ) {
+                            prevStart..prevEnd
+                        } else if (prevEnd >
+                            condition.threshold
+                        ) {
+                            condition.threshold + 1..prevEnd
+                        } else {
+                            null
+                        }
+                    val accRange =
+                        if (acc.last <=
+                            condition.threshold
+                        ) {
+                            acc
+                        } else if (acc.first <= condition.threshold) {
+                            acc.first..condition.threshold
+                        } else {
+                            null
+                        }
+                    listOfNotNull(prevRange, accRange)
+                }
+            }
         }
     }
 
@@ -97,7 +141,7 @@ object Day11 {
                     } else {
                         AccCondition.GreaterThan(conditionString.removePrefix("acc > ").toLong())
                     }
-                } ?: AccCondition.Always
+                }
             AccInstruction(update, condition)
         }
 
@@ -107,12 +151,41 @@ object Day11 {
                 instruction.apply(acc)
             }.toString()
 
-    fun solve2(input: INPUT): String =
-        input
-            .foldRight(setOf(2026L)) { instruction, accList ->
-                accList.flatMapTo(HashSet()) { instruction.applyInverse(it) }
-            }.size
-            .toString()
+    fun mergeRanges(ranges: Collection<LongRange>): List<LongRange> {
+        val ranges = ranges.sortedBy { it.first }
+        var i = 0
+        val result = mutableListOf<LongRange>()
+        while (i < ranges.size) {
+            val range1 = ranges[i]
+            var j = i + 1
+            while (j < ranges.size && ranges[j].first <= range1.last + 1) {
+                j += 1
+            }
+            result.add(range1.first..ranges[j - 1].last)
+            i = j
+        }
+        return result
+    }
+
+    fun solve2(input: INPUT): String {
+        val ranges =
+            input
+                .foldRight(listOf(2026L..2026L)) { instruction, accList ->
+                    mergeRanges(accList.flatMap { instruction.applyInverse(it) })
+                }.sortedBy { it.first }
+        var i = 0
+        var total = 0L
+        while (i < ranges.size) {
+            val range1 = ranges[i]
+            var j = i + 1
+            while (j < ranges.size && ranges[j].first <= range1.last + 1) {
+                j += 1
+            }
+            total += ranges[j - 1].last - range1.first + 1
+            i = j
+        }
+        return total.toString()
+    }
 
     val EXAMPLES_1 =
         listOf(
