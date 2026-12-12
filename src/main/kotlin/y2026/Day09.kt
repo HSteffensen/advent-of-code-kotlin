@@ -239,6 +239,7 @@ object Day09 {
     }
 
     fun DirectionGrid.connectIntoLoops(): DirectionGrid? {
+        // TODO: group the DAMAGED into clusters, and solve each cluster separately
         if (this.none { it.value.size > 2 }) {
             return this
         }

@@ -9,7 +9,7 @@ fun main(): Unit =
         with(Day12) {
             val input = readInput(YEAR, DAY)
             runSolution(1, ::parseInput, ::solve1, EXAMPLES_1, input)
-            runSolution(2, ::parseInput, ::solve2, EXAMPLES_2, input)
+//            runSolution(2, ::parseInput, ::solve2, EXAMPLES_2, input)
         }
     }
 
