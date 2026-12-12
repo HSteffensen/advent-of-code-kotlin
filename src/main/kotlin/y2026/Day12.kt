@@ -196,18 +196,14 @@ object Day12 {
 
     fun solve1(input: INPUT): String {
         val mundaneSolutions = input.associate { it.name to solveMundane(it.mundaneLayout) }
-        val recursiveExpansion1 = input.associate { it.name to solveRecursive(it.recursiveLayout, mundaneSolutions) }
-        val recursiveExpansion2 = input.associate { it.name to solveRecursive(it.recursiveLayout, recursiveExpansion1) }
-        val recursiveExpansion3 = input.associate { it.name to solveRecursive(it.recursiveLayout, recursiveExpansion2) }
-        val recursiveExpansion4 = input.associate { it.name to solveRecursive(it.recursiveLayout, recursiveExpansion3) }
-        val recursiveExpansion5 = input.associate { it.name to solveRecursive(it.recursiveLayout, recursiveExpansion4) }
-        val recursiveExpansion6 = input.associate { it.name to solveRecursive(it.recursiveLayout, recursiveExpansion5) }
-        val recursiveExpansion7 = input.associate { it.name to solveRecursive(it.recursiveLayout, recursiveExpansion6) }
-        val recursiveExpansion8 = input.associate { it.name to solveRecursive(it.recursiveLayout, recursiveExpansion7) }
+        val recursed =
+            (1..8).fold(mundaneSolutions) { previousIteration, _ ->
+                input.associate { it.name to solveRecursive(it.recursiveLayout, previousIteration) }
+            }
 
         return solveRecursive(
             input.first { it.name == 'T' }.recursiveLayout,
-            recursiveExpansion8,
+            recursed,
             Direction2d4.LEFT,
             Direction2d4.RIGHT,
         )!!.toString()
