@@ -49,10 +49,10 @@ enum class Direction2d4(
 class Grid<T>(
     val grid: Map<Pos2d, T>,
 ) {
-    val minX = grid.keys.minOf { it.x }
-    val maxX = grid.keys.maxOf { it.x }
-    val minY = grid.keys.minOf { it.y }
-    val maxY = grid.keys.maxOf { it.y }
+    val minX by lazy { grid.keys.minOf { it.x } }
+    val maxX by lazy { grid.keys.maxOf { it.x } }
+    val minY by lazy { grid.keys.minOf { it.y } }
+    val maxY by lazy { grid.keys.maxOf { it.y } }
 
     fun neighbors8(pos: Pos2d): Set<Pos2d> =
         (-1..1)
