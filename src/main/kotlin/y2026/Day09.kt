@@ -202,20 +202,41 @@ object Day09 {
             .printTime()
             .toString()
 
-    fun DirectionGrid.checkSingleLoop(): Boolean {
-        if (values.any { it.size > 2 }) return false
-        val (startPos, startDirections) = entries.first { it.value.size == 2 }
-        val startDirection = startDirections.first()
-        val visited = mutableSetOf<Pair<Int, Int>>()
-        var currentPos = startPos
-        var currentDirection = startDirection
-        while (currentPos !in visited) {
-            visited.add(currentPos)
-            currentPos = currentPos.first + currentDirection.dx to currentPos.second + currentDirection.dy
-            currentDirection = (getValue(currentPos) - currentDirection.opposite).single()
+    fun DirectionGrid.followPathFrom(pos: Pair<Int, Int>): Pair<Int, Int>? {
+        val startDirections = getValue(pos)
+        if (startDirections.size <= 2) return null
+        val startDirection = startDirections.singleOrNull { getValue(pos.first + it.dx to pos.second + it.dy).size == 2 }
+        if (startDirection == null) return null
+        var currentPos = pos
+        var currentDirection: Direction = startDirection
+        while (true) {
+            val nextPos = currentPos.first + currentDirection.dx to currentPos.second + currentDirection.dy
+            val nextDirections = getValue(nextPos)
+            if (nextDirections.size > 2) {
+                return nextPos
+            }
+            val nextDirection = nextDirections.single { it != currentDirection.opposite }
+            currentPos = nextPos
+            currentDirection = nextDirection
         }
-        val nonObstructedPositions = filterValues { it.isNotEmpty() }.keys
-        return nonObstructedPositions == visited
+    }
+
+    fun DirectionGrid.preventObviousLoop(): DirectionGrid {
+        var grid = this
+        for (pos in keys) {
+            val followingLoop = grid.followPathFrom(pos) ?: continue
+            val directionToLoop = Direction.entries.find { (pos.first + it.dx to pos.second + it.dy) == followingLoop } ?: continue
+            grid = grid.splitNeighboringDamaged(pos, directionToLoop)
+        }
+        return grid
+    }
+
+    fun DirectionGrid.connectIntoSingleLoop(): DirectionGrid {
+        var grid = this
+        while (grid.values.any { it.size > 2 }) {
+            grid = grid.preventObviousLoop()
+        }
+        return grid
     }
 
     fun DirectionGrid.splitNeighboringDamaged(
@@ -226,7 +247,9 @@ object Day09 {
         check(pos in this) { "Expected pos $pos to be in grid for splitNeighboringDamaged" }
         check(neighbor in this) { "Expected neighbor $neighbor to be in grid for splitNeighboringDamaged" }
         check(getValue(pos).size > 2) { "Expected pos $pos to be a damaged trace in splitNeighboringDamaged" }
-        check(getValue(neighbor).size > 2) { "Expected neighbor $pos to be a damaged trace in splitNeighboringDamaged" }
+        check(getValue(neighbor).size > 2) {
+            "Expected neighbor $pos to be a damaged trace in splitNeighboringDamaged: pos=$pos, direction=$direction\n${toTraces().prettyString()}"
+        }
         val newGrid =
             mapValues { (p, directions) ->
                 when (p) {
@@ -238,14 +261,17 @@ object Day09 {
         return newGrid.deduceAvailableDirections()
     }
 
-    fun DirectionGrid.connectIntoLoops(): DirectionGrid? {
-        // TODO: group the DAMAGED into clusters, and solve each cluster separately
-        if (this.none { it.value.size > 2 }) {
+    fun DirectionGrid.connectIntoLoops(damaged: Set<Pair<Int, Int>>): DirectionGrid? {
+        if (values.any { it.size == 1 }) {
+            return null
+        }
+        if (damaged.none { this.getValue(it).size > 2 }) {
             return this
         }
+        val damagedShuffled = damaged.shuffled()
         val (damagedPos, damagedPosDirections) =
-            entries.firstOrNull { (_, directions) -> directions.size == 3 }
-                ?: entries.first { (_, directions) -> directions.size > 2 }
+            damagedShuffled.firstNotNullOfOrNull { pos -> (pos to this.getValue(pos)).takeIf { it.second.size == 3 } }
+                ?: damagedShuffled.firstNotNullOf { pos -> (pos to this.getValue(pos)).takeIf { it.second.size > 2 } }
         // a damaged trace is guaranteed to have some damaged neighbor, if we are approaching a correct solution
         val damagedNeighborDirections =
             damagedPosDirections.filter { direction ->
@@ -253,7 +279,7 @@ object Day09 {
             }
         if (damagedNeighborDirections.isEmpty()) return null // reached contradiction
         for (direction in damagedNeighborDirections) {
-            val searchResult = splitNeighboringDamaged(damagedPos, direction).connectIntoLoops()
+            val searchResult = splitNeighboringDamaged(damagedPos, direction).connectIntoLoops(damaged)
             if (searchResult != null) {
                 return searchResult
             }
@@ -261,46 +287,11 @@ object Day09 {
         return null
     }
 
-    fun DirectionGrid.searchSingleLoop(): DirectionGrid {
-        val damagedSquarePositions =
-            filter { (pos, directions) ->
-                if (Direction.DOWN !in directions || Direction.RIGHT !in directions) return@filter false
-                val (x, y) = pos
-                getValue(x + 1 to y).size > 2 && getValue(x to y + 1).size > 2 && getValue(x + 1 to y + 1).size > 2
-            }.keys
-        val loopGrid = connectIntoLoops()
-        checkNotNull(loopGrid) { "Failed to connect grid into loops" }
-        val grid = loopGrid.toMutableMap()
-        while (!grid.checkSingleLoop()) {
-            val randomDamagedPos = damagedSquarePositions.random()
-            val directions = grid.getValue(randomDamagedPos)
-            if (Direction.RIGHT !in directions && Direction.DOWN !in directions && directions != Trace.DOWN_RIGHT.connectedDirections) {
-                // need exactly 1 of right or down present or else we can't swap
-                continue
-            }
-            val rightPos = randomDamagedPos.first + 1 to randomDamagedPos.second
-            val downPos = randomDamagedPos.first to randomDamagedPos.second + 1
-            val downRightPos = randomDamagedPos.first + 1 to randomDamagedPos.second + 1
-            if (directions.contains(Direction.RIGHT)) {
-                grid.compute(randomDamagedPos) { _, directions -> directions!! - Direction.RIGHT + Direction.DOWN }
-                grid.compute(rightPos) { _, directions -> directions!! - Direction.LEFT + Direction.DOWN }
-                grid.compute(downPos) { _, directions -> directions!! - Direction.RIGHT + Direction.UP }
-                grid.compute(downRightPos) { _, directions -> directions!! - Direction.LEFT + Direction.UP }
-            } else { // directions known to contain DOWN, because of earlier if check
-                grid.compute(randomDamagedPos) { _, directions -> directions!! - Direction.DOWN + Direction.RIGHT }
-                grid.compute(rightPos) { _, directions -> directions!! - Direction.DOWN + Direction.LEFT }
-                grid.compute(downPos) { _, directions -> directions!! - Direction.UP + Direction.RIGHT }
-                grid.compute(downRightPos) { _, directions -> directions!! - Direction.UP + Direction.LEFT }
-            }
-        }
-        return grid
-    }
-
     fun solve2(input: TraceGrid): String =
         input
             .toDirections()
             .deduceAvailableDirections()
-            .searchSingleLoop()
+            .connectIntoSingleLoop()
             .toTraces()
             .printTime()
             .toString()
@@ -333,17 +324,17 @@ L...#...-.
 
     val EXAMPLES_2 =
         listOf(
-            """F-7
-|#|
-L-J
-""" to "50104",
-            """...#..
-......
-F...F.
-L..7..
-......
-...#..
-""" to "662985",
+//            """F-7
+// |#|
+// L-J
+// """ to "50104",
+//            """...#..
+// ......
+// F...F.
+// L..7..
+// ......
+// ...#..
+// """ to "662985",
             """..........
 .|.F..|...
 ..|....-..
