@@ -83,31 +83,31 @@ object Day10 {
     fun solve1(input: INPUT): String = input.map { countStepsPart1(it).toLong() }.reduce { a, b -> a * b }.toString()
 
     fun countStepsPart2(robotGrid: RobotGrid): Long {
-        val shelterPositions = robotGrid.shelterPositions.toSet()
+        val shelterPositions = robotGrid.shelterPositions.sortedBy { it.x }
         val shelterDistances =
             robotGrid.grid.grid
                 .filterValues { it }
                 .mapValues { countStepsToShelter(it.key, robotGrid.grid, robotGrid.shelterPositions).toLong() }
-        return aStarSearch(
-            startPositions = listOf(robotGrid.robotStartPositions.toSet()),
-            getNeighborsWithEdgeCosts = { posSet ->
+        return aStarSearchWithoutEdgeCosts(
+            startPositions = listOf(robotGrid.robotStartPositions.sortedBy { it.x }),
+            getNeighbors = { positions ->
                 Direction2d4.entries.map { direction ->
-                    posSet.mapTo(HashSet()) { pos ->
+                    positions.map { pos ->
                         val nextPos = pos.step(direction)
                         if (robotGrid.grid.grid.getOrDefault(nextPos, false)) {
                             nextPos
                         } else {
                             pos
                         }
-                    } to 1
+                    }
                 }
             },
-            costHeuristic = { posSet ->
-                posSet.maxOf { pos ->
+            estimateDistanceToGoal = { positions ->
+                positions.maxOf { pos ->
                     shelterDistances.getValue(pos)
                 }
             },
-            hasReachedTargetState = { posSet -> posSet == shelterPositions },
+            goalState = { positions -> positions == shelterPositions },
         )?.second ?: throw IllegalStateException("Failed to find a shelter for the robot")
     }
 
