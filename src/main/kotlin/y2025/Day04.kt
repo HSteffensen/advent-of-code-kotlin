@@ -1,6 +1,6 @@
 package com.hsteffensen.y2025
 
-import com.hsteffensen.Grid
+import com.hsteffensen.Grid2d
 import com.hsteffensen.readInput
 import com.hsteffensen.runAvoidingWeirdGradleProblems
 
@@ -18,8 +18,8 @@ fun main(): Unit =
 object Day4 {
     const val DAY: Int = 4
 
-    fun parseInput(input: String): Grid<ForkliftItem> =
-        Grid.build {
+    fun parseInput(input: String): Grid2d<ForkliftItem> =
+        Grid2d.build {
             input.trim().lines().withIndex().forEach { (y, line) ->
                 line.withIndex().forEach { (x, c) ->
                     when (c) {
@@ -31,30 +31,30 @@ object Day4 {
             }
         }
 
-    fun solve1(input: Grid<ForkliftItem>): String =
-        input.grid.keys
+    fun solve1(input: Grid2d<ForkliftItem>): String =
+        input.keys
             .count { pos ->
-                input.grid[pos] == ForkliftItem.PAPER &&
-                    input.neighbors8(pos).count { neighbor -> input.grid[neighbor] == ForkliftItem.PAPER } < 4
+                input[pos] == ForkliftItem.PAPER &&
+                    pos.neighbors8().count { neighbor -> input[neighbor] == ForkliftItem.PAPER } < 4
             }.toString()
 
-    fun solve2(input: Grid<ForkliftItem>): String = countRemovablePaper(input).toString()
+    fun solve2(input: Grid2d<ForkliftItem>): String = countRemovablePaper(input).toString()
 
-    fun countRemovablePaper(input: Grid<ForkliftItem>): Int {
+    fun countRemovablePaper(input: Grid2d<ForkliftItem>): Int {
         val withPaperRemoved = removePaper(input)
         val removedCount =
-            input.grid.keys.count { pos ->
-                input.grid[pos] == ForkliftItem.PAPER &&
-                    withPaperRemoved.grid[pos] != ForkliftItem.PAPER
+            input.keys.count { pos ->
+                input[pos] == ForkliftItem.PAPER &&
+                    withPaperRemoved[pos] != ForkliftItem.PAPER
             }
         return if (removedCount == 0) 0 else removedCount + countRemovablePaper(withPaperRemoved)
     }
 
-    fun removePaper(input: Grid<ForkliftItem>) =
-        Grid.build {
-            input.grid.keys.forEach { pos ->
-                if (input.grid[pos] == ForkliftItem.PAPER &&
-                    input.neighbors8(pos).count { neighbor -> input.grid[neighbor] == ForkliftItem.PAPER } >= 4
+    fun removePaper(input: Grid2d<ForkliftItem>) =
+        Grid2d.build {
+            input.keys.forEach { pos ->
+                if (input[pos] == ForkliftItem.PAPER &&
+                    pos.neighbors8().count { neighbor -> input[neighbor] == ForkliftItem.PAPER } >= 4
                 ) {
                     set(pos, ForkliftItem.PAPER)
                 }

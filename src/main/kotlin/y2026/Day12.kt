@@ -18,8 +18,8 @@ object Day12 {
 
     data class RoomInput(
         val name: Char,
-        val recursiveLayout: Grid<Char>,
-        val mundaneLayout: Grid<Boolean>,
+        val recursiveLayout: Grid2d<Char>,
+        val mundaneLayout: Grid2d<Boolean>,
     )
 
     typealias INPUT = List<RoomInput>
@@ -31,13 +31,13 @@ object Day12 {
             RoomInput(
                 name = header.removePrefix("Room \"").first(),
                 recursiveLayout =
-                    Grid.build {
+                    Grid2d.build {
                         recursiveLayoutString.lines().withIndex().forEach { (y, line) ->
                             line.withIndex().forEach { (x, c) -> set(x, y, c) }
                         }
                     },
                 mundaneLayout =
-                    Grid.build {
+                    Grid2d.build {
                         mundaneLayoutString.lines().withIndex().forEach { (y, line) ->
                             line.withIndex().forEach { (x, c) ->
                                 set(
@@ -56,13 +56,13 @@ object Day12 {
         }
 
     data class GridStep(
-        val fromDirection: Direction2d4,
-        val toDirection: Direction2d4,
+        val fromDirection: Direction4,
+        val toDirection: Direction4,
         val steps: Long?,
     )
 
     fun solveMundane(
-        grid: Grid<Boolean>,
+        grid: Grid2d<Boolean>,
         start: Pos2d,
         target: Pos2d,
     ): Long? {
@@ -70,7 +70,7 @@ object Day12 {
         val visited = mutableSetOf(start)
         while (queue.isNotEmpty()) {
             val (pos, steps) = queue.removeFirst()
-            for (neighbor in pos.neighbors4().filter { grid.grid.getOrDefault(it, false) }) {
+            for (neighbor in pos.neighbors4().filter { grid.getOrDefault(it, false) }) {
                 if (neighbor == target) {
                     return steps + 1
                 }
@@ -84,9 +84,9 @@ object Day12 {
         return null
     }
 
-    fun solveMundane(grid: Grid<Boolean>): Collection<GridStep> {
+    fun solveMundane(grid: Grid2d<Boolean>): Collection<GridStep> {
         val edgePositions =
-            grid.grid.entries
+            grid.entries
                 .filter {
                     it.value &&
                         (it.key.x == grid.minX || it.key.x == grid.maxX || it.key.y == grid.minY || it.key.y == grid.maxY)
@@ -95,19 +95,19 @@ object Day12 {
         return edgePositions.flatMap { start ->
             val fromDirection =
                 when {
-                    start.x == grid.minX -> Direction2d4.LEFT
-                    start.x == grid.maxX -> Direction2d4.RIGHT
-                    start.y == grid.minY -> Direction2d4.UP
-                    start.y == grid.maxY -> Direction2d4.DOWN
+                    start.x == grid.minX -> Direction4.LEFT
+                    start.x == grid.maxX -> Direction4.RIGHT
+                    start.y == grid.minY -> Direction4.UP
+                    start.y == grid.maxY -> Direction4.DOWN
                     else -> throw IllegalStateException("Filtered edgePositions in solveMundane somehow isn't on the edge: $start")
                 }
             edgePositions.filter { it != start }.map { target ->
                 val toDirection =
                     when {
-                        target.x == grid.minX -> Direction2d4.LEFT
-                        target.x == grid.maxX -> Direction2d4.RIGHT
-                        target.y == grid.minY -> Direction2d4.UP
-                        target.y == grid.maxY -> Direction2d4.DOWN
+                        target.x == grid.minX -> Direction4.LEFT
+                        target.x == grid.maxX -> Direction4.RIGHT
+                        target.y == grid.minY -> Direction4.UP
+                        target.y == grid.maxY -> Direction4.DOWN
                         else -> throw IllegalStateException("Filtered edgePositions in solveMundane somehow isn't on the edge: $target")
                     }
                 GridStep(
@@ -120,40 +120,40 @@ object Day12 {
     }
 
     fun solveRecursive(
-        grid: Grid<Char>,
+        grid: Grid2d<Char>,
         allSteps: Map<Char, Collection<GridStep>>,
-        fromDirection: Direction2d4,
-        targetDirection: Direction2d4,
+        fromDirection: Direction4,
+        targetDirection: Direction4,
         start: Pos2d,
     ): Long? {
         fun isTarget(
             pos: Pos2d,
-            direction: Direction2d4,
+            direction: Direction4,
         ) = direction == targetDirection &&
             when (targetDirection) {
-                Direction2d4.UP -> pos.y == grid.minY
-                Direction2d4.DOWN -> pos.y == grid.maxY
-                Direction2d4.LEFT -> pos.x == grid.minX
-                Direction2d4.RIGHT -> pos.x == grid.maxX
+                Direction4.UP -> pos.y == grid.minY
+                Direction4.DOWN -> pos.y == grid.maxY
+                Direction4.LEFT -> pos.x == grid.minX
+                Direction4.RIGHT -> pos.x == grid.maxX
             }
 
-        val queue = PriorityQueue<Triple<Pos2d, Direction2d4, Long>>(Comparator { a, b -> a.third.compareTo(b.third) })
+        val queue = PriorityQueue<Triple<Pos2d, Direction4, Long>>(Comparator { a, b -> a.third.compareTo(b.third) })
         queue.add(Triple(start, fromDirection, 0L))
         val visited = mutableSetOf(start to fromDirection)
         while (queue.isNotEmpty()) {
             val (pos, from, steps) = queue.remove()
-            for (towards in Direction2d4.entries.filter { it != from }) {
+            for (towards in Direction4.entries.filter { it != from }) {
                 val neighbor = pos.step(towards)
                 val stepsToNeighbor =
                     allSteps
-                        .getValue(grid.grid.getValue(pos))
+                        .getValue(grid.getValue(pos))
                         .first { it.fromDirection == from && it.toDirection == towards }
                         .steps
                         ?: continue
                 if (isTarget(pos, towards)) {
                     return steps + stepsToNeighbor
                 }
-                if (neighbor !in grid.grid) continue
+                if (neighbor !in grid) continue
                 if ((neighbor to towards.opposite) in visited) {
                     continue
                 }
@@ -165,27 +165,27 @@ object Day12 {
     }
 
     fun solveRecursive(
-        grid: Grid<Char>,
+        grid: Grid2d<Char>,
         allSteps: Map<Char, Collection<GridStep>>,
-        fromDirection: Direction2d4,
-        toDirection: Direction2d4,
+        fromDirection: Direction4,
+        toDirection: Direction4,
     ): Long? {
         val starts =
             when (fromDirection) {
-                Direction2d4.UP -> grid.grid.keys.filter { it.y == grid.minY }
-                Direction2d4.DOWN -> grid.grid.keys.filter { it.y == grid.maxY }
-                Direction2d4.LEFT -> grid.grid.keys.filter { it.x == grid.minX }
-                Direction2d4.RIGHT -> grid.grid.keys.filter { it.x == grid.maxX }
+                Direction4.UP -> grid.keys.filter { it.y == grid.minY }
+                Direction4.DOWN -> grid.keys.filter { it.y == grid.maxY }
+                Direction4.LEFT -> grid.keys.filter { it.x == grid.minX }
+                Direction4.RIGHT -> grid.keys.filter { it.x == grid.maxX }
             }
         return starts.asSequence().mapNotNull { solveRecursive(grid, allSteps, fromDirection, toDirection, it) }.minOrNull()
     }
 
     fun solveRecursive(
-        grid: Grid<Char>,
+        grid: Grid2d<Char>,
         allSteps: Map<Char, Collection<GridStep>>,
     ): Collection<GridStep> =
-        Direction2d4.entries.flatMap { fromDirection ->
-            Direction2d4.entries.filter { it != fromDirection }.map { toDirection ->
+        Direction4.entries.flatMap { fromDirection ->
+            Direction4.entries.filter { it != fromDirection }.map { toDirection ->
                 GridStep(
                     fromDirection = fromDirection,
                     toDirection = toDirection,
@@ -204,8 +204,8 @@ object Day12 {
         return solveRecursive(
             input.first { it.name == 'T' }.recursiveLayout,
             recursed,
-            Direction2d4.LEFT,
-            Direction2d4.RIGHT,
+            Direction4.LEFT,
+            Direction4.RIGHT,
         )!!.toString()
     }
 

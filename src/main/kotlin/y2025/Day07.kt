@@ -1,6 +1,6 @@
 package com.hsteffensen.y2025
 
-import com.hsteffensen.Grid
+import com.hsteffensen.Grid2d
 import com.hsteffensen.Pos2d
 import com.hsteffensen.readInput
 import com.hsteffensen.runAvoidingWeirdGradleProblems
@@ -26,8 +26,8 @@ object Day7 {
         Beam,
     }
 
-    fun parseInput(input: String): Grid<TachyonExperimentItem> =
-        Grid.build {
+    fun parseInput(input: String): Grid2d<TachyonExperimentItem> =
+        Grid2d.build {
             input.trim().lines().withIndex().forEach { (y, line) ->
                 line.withIndex().forEach { (x, c) ->
                     set(
@@ -44,14 +44,13 @@ object Day7 {
             }
         }
 
-    fun solve1(input: Grid<TachyonExperimentItem>): String {
+    fun solve1(input: Grid2d<TachyonExperimentItem>): String {
         val start =
-            input.grid
-                .filterValues { it == TachyonExperimentItem.Start }
-                .keys
-                .singleOrNull()
+            input.entries
+                .singleOrNull { it.value == TachyonExperimentItem.Start }
+                ?.key
                 ?: throw IllegalStateException("Input is supposed to have only one S")
-        val beamGrid = input.grid.toMutableMap()
+        val beamGrid = input.toMutableMap()
         propegateBeam(beamGrid, start)
         return beamGrid
             .count { (pos, item) ->
@@ -60,14 +59,13 @@ object Day7 {
             }.toString()
     }
 
-    fun solve2(input: Grid<TachyonExperimentItem>): String {
+    fun solve2(input: Grid2d<TachyonExperimentItem>): String {
         val start =
-            input.grid
-                .filterValues { it == TachyonExperimentItem.Start }
-                .keys
-                .singleOrNull()
+            input.entries
+                .singleOrNull { it.value == TachyonExperimentItem.Start }
+                ?.key
                 ?: throw IllegalStateException("Input is supposed to have only one S")
-        val beamGrid = input.grid.mapValues { (_, item) -> item to 0L }.toMutableMap()
+        val beamGrid = input.mapValues { (_, item) -> item to 0L }.toMutableMap()
         return propegateBeam2(beamGrid, start).toString()
     }
 

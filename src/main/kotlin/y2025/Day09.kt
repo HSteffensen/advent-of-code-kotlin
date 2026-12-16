@@ -1,6 +1,6 @@
 package com.hsteffensen.y2025
 
-import com.hsteffensen.Grid
+import com.hsteffensen.Grid2d
 import com.hsteffensen.Pos2d
 import com.hsteffensen.readInput
 import com.hsteffensen.runAvoidingWeirdGradleProblems
@@ -59,7 +59,7 @@ object Day9 {
 
     fun solve2(input: List<Pos2d>): String {
         val tiles =
-            Grid
+            Grid2d
                 .build {
                     var currentCorner = input.last()
                     for (nextCorner in input) {
@@ -93,7 +93,7 @@ object Day9 {
         return largestFound.toString()
     }
 
-    fun Grid<TileColor>.allInside(
+    fun Grid2d<TileColor>.allInside(
         a: Pos2d,
         b: Pos2d,
     ): Boolean {
@@ -101,7 +101,7 @@ object Day9 {
         val x2 = max(a.x, b.x)
         val y1 = min(a.y, b.y)
         val y2 = max(a.y, b.y)
-        for ((borderX, borderY) in grid.keys) {
+        for ((borderX, borderY) in keys) {
             if (borderX in (x1 + 1)..<x2 && borderY in (y1 + 1)..<y2) return false
         }
         return true

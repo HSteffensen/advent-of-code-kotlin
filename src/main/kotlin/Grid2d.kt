@@ -6,18 +6,21 @@ data class Pos2d(
 ) {
     constructor(x: Int, y: Int) : this(x.toLong(), y.toLong())
 
-    fun step(direction: Direction2d4) = step(direction.dx, direction.dy)
+    fun step(direction: Direction4) = step(direction.dx, direction.dy)
+
+    fun step(direction: Direction8) = step(direction.dx, direction.dy)
 
     fun step(
         dx: Long,
         dy: Long,
     ) = Pos2d(x + dx, y + dy)
 
-    fun neighbors4(): Collection<Pos2d> =
-        listOf(step(Direction2d4.UP), step(Direction2d4.DOWN), step(Direction2d4.LEFT), step(Direction2d4.RIGHT))
+    fun neighbors4(): Collection<Pos2d> = Direction4.entries.map { step(it) }
+
+    fun neighbors8(): Collection<Pos2d> = Direction8.entries.map { step(it) }
 }
 
-enum class Direction2d4(
+enum class Direction4(
     val dx: Long,
     val dy: Long,
 ) {
@@ -37,44 +40,59 @@ enum class Direction2d4(
                 LEFT -> RIGHT
                 RIGHT -> LEFT
             }
-
-    val orthogonals
-        get() =
-            when (this) {
-                UP, DOWN -> setOf(LEFT, RIGHT)
-                LEFT, RIGHT -> setOf(UP, DOWN)
-            }
 }
 
-class Grid<T>(
-    val grid: Map<Pos2d, T>,
+enum class Direction8(
+    val dx: Long,
+    val dy: Long,
 ) {
-    val minX by lazy { grid.keys.minOf { it.x } }
-    val maxX by lazy { grid.keys.maxOf { it.x } }
-    val minY by lazy { grid.keys.minOf { it.y } }
-    val maxY by lazy { grid.keys.maxOf { it.y } }
+    UP(0, -1),
+    DOWN(0, 1),
+    LEFT(-1, 0),
+    RIGHT(1, 0),
+    UP_LEFT(-1, -1),
+    UP_RIGHT(1, -1),
+    DOWN_LEFT(-1, 1),
+    DOWN_RIGHT(1, 1),
+}
 
-    fun neighbors8(pos: Pos2d): Set<Pos2d> =
-        (-1..1)
-            .flatMap { dx ->
-                (-1..1).mapNotNull { dy ->
-                    Pos2d((pos.x + dx), (pos.y + dy))
-                        .takeIf { dx != 0 || dy != 0 }
-                }
-            }.toSet()
+class Grid2d<T>(
+    private val map: Map<Pos2d, T>,
+) : Map<Pos2d, T> {
+    val minX by lazy { map.keys.minOf { it.x } }
+    val maxX by lazy { map.keys.maxOf { it.x } }
+    val minY by lazy { map.keys.minOf { it.y } }
+    val maxY by lazy { map.keys.maxOf { it.y } }
 
     fun prettyString(f: (T?) -> String): String =
         (minY..maxY).joinToString("\n") { y ->
-            (minX..maxX).joinToString("") { x -> f(grid[Pos2d(x, y)]) }
+            (minX..maxX).joinToString("") { x -> f(map[Pos2d(x, y)]) }
         }
 
     fun prettyString(f: (Pos2d, T?) -> String): String =
         (minY..maxY).joinToString("\n") { y ->
             (minX..maxX).joinToString("") { x ->
                 val pos = Pos2d(x, y)
-                f(pos, grid[pos])
+                f(pos, map[pos])
             }
         }
+
+    override val size: Int
+        get() = map.size
+    override val keys: Set<Pos2d>
+        get() = map.keys
+    override val values: Collection<T>
+        get() = map.values
+    override val entries: Set<Map.Entry<Pos2d, T>>
+        get() = map.entries
+
+    override fun isEmpty(): Boolean = map.isEmpty()
+
+    override fun containsKey(key: Pos2d): Boolean = map.containsKey(key)
+
+    override fun containsValue(value: T): Boolean = map.containsValue(value)
+
+    override fun get(key: Pos2d): T? = map[key]
 
     companion object {
         fun <T> build(f: Builder<T>.() -> Unit) = Builder<T>().apply(f).build()
@@ -106,6 +124,6 @@ class Grid<T>(
             grid[pos] = value
         }
 
-        fun build() = Grid(grid)
+        fun build() = Grid2d(grid)
     }
 }

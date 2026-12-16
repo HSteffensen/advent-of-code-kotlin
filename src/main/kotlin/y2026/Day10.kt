@@ -15,7 +15,7 @@ object Day10 {
     const val DAY: Int = 10
 
     data class RobotGrid(
-        val grid: Grid<Boolean>,
+        val grid: Grid2d<Boolean>,
         val robotStartPositions: Collection<Pos2d>,
         val shelterPositions: Collection<Pos2d>,
     )
@@ -27,7 +27,7 @@ object Day10 {
             val robotPositions = mutableListOf<Pos2d>()
             val shelterPositions = mutableListOf<Pos2d>()
             val grid =
-                Grid.build {
+                Grid2d.build {
                     robotGridString.lines().withIndex().forEach { (y, line) ->
                         line.withIndex().forEach { (x, c) ->
                             when (c) {
@@ -57,7 +57,7 @@ object Day10 {
 
     fun countStepsToShelter(
         robotStartPosition: Pos2d,
-        grid: Grid<Boolean>,
+        grid: Grid2d<Boolean>,
         shelterPositions: Collection<Pos2d>,
     ): Int {
         val queue = ArrayDeque(listOf(robotStartPosition to listOf(robotStartPosition)))
@@ -67,7 +67,7 @@ object Day10 {
                 if (nextPos in shelterPositions) {
                     return steps.size
                 }
-                if (grid.grid.getOrDefault(nextPos, false) && nextPos !in steps) {
+                if (grid.getOrDefault(nextPos, false) && nextPos !in steps) {
                     queue.addLast(nextPos to steps + nextPos)
                 }
             }
@@ -85,16 +85,16 @@ object Day10 {
     fun countStepsPart2(robotGrid: RobotGrid): Long {
         val shelterPositions = robotGrid.shelterPositions.sortedBy { it.x }
         val shelterDistances =
-            robotGrid.grid.grid
+            robotGrid.grid
                 .filterValues { it }
                 .mapValues { countStepsToShelter(it.key, robotGrid.grid, robotGrid.shelterPositions).toLong() }
         return aStarSearchWithoutEdgeCosts(
             startPositions = listOf(robotGrid.robotStartPositions.sortedBy { it.x }),
             getNeighbors = { positions ->
-                Direction2d4.entries.map { direction ->
+                Direction4.entries.map { direction ->
                     positions.map { pos ->
                         val nextPos = pos.step(direction)
-                        if (robotGrid.grid.grid.getOrDefault(nextPos, false)) {
+                        if (robotGrid.grid.getOrDefault(nextPos, false)) {
                             nextPos
                         } else {
                             pos
