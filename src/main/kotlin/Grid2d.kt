@@ -6,14 +6,16 @@ data class Pos2d(
 ) {
     constructor(x: Int, y: Int) : this(x.toLong(), y.toLong())
 
-    fun step(direction: Direction4) = step(direction.dx, direction.dy)
+    fun step(direction: Direction4) = move(direction.dx, direction.dy)
 
-    fun step(direction: Direction8) = step(direction.dx, direction.dy)
+    fun step(direction: Direction8) = move(direction.dx, direction.dy)
 
-    fun step(
+    fun move(
         dx: Long,
         dy: Long,
     ) = Pos2d(x + dx, y + dy)
+
+    fun vectorTo(otherPos: Pos2d) = Pos2d(x - otherPos.x, y - otherPos.y)
 
     fun neighbors4(): Collection<Pos2d> = Direction4.entries.map { step(it) }
 

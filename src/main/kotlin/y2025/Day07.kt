@@ -55,7 +55,7 @@ object Day7 {
         return beamGrid
             .count { (pos, item) ->
                 item == TachyonExperimentItem.Splitter &&
-                    beamGrid[pos.step(0, -1)] == TachyonExperimentItem.Beam
+                    beamGrid[pos.move(0, -1)] == TachyonExperimentItem.Beam
             }.toString()
     }
 
@@ -84,12 +84,12 @@ object Day7 {
             TachyonExperimentItem.Empty,
             -> {
                 grid[pos] = TachyonExperimentItem.Beam
-                propegateBeam(grid, pos.step(0, 1))
+                propegateBeam(grid, pos.move(0, 1))
             }
 
             TachyonExperimentItem.Splitter -> {
-                propegateBeam(grid, pos.step(-1, 0))
-                propegateBeam(grid, pos.step(1, 0))
+                propegateBeam(grid, pos.move(-1, 0))
+                propegateBeam(grid, pos.move(1, 0))
             }
         }
     }
@@ -112,15 +112,15 @@ object Day7 {
             TachyonExperimentItem.Start,
             TachyonExperimentItem.Empty,
             -> {
-                val count = propegateBeam2(grid, pos.step(0, 1))
+                val count = propegateBeam2(grid, pos.move(0, 1))
                 grid[pos] = TachyonExperimentItem.Beam to count
                 count
             }
 
             TachyonExperimentItem.Splitter -> {
                 // input never has two splitters right next to each other so we don't need to worry about tracking the count on splitters
-                propegateBeam2(grid, pos.step(-1, 0)) +
-                    propegateBeam2(grid, pos.step(1, 0))
+                propegateBeam2(grid, pos.move(-1, 0)) +
+                    propegateBeam2(grid, pos.move(1, 0))
             }
         }
 

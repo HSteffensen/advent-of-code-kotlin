@@ -1,9 +1,6 @@
 package com.hsteffensen.y2026
 
-import com.hsteffensen.readInput
-import com.hsteffensen.readWrongAnswers
-import com.hsteffensen.runAvoidingWeirdGradleProblems
-import com.hsteffensen.runSolution
+import com.hsteffensen.*
 import kotlin.math.absoluteValue
 import kotlin.math.sign
 import kotlin.time.measureTime
@@ -14,18 +11,18 @@ fun main(): Unit =
             val input = readInput(YEAR, DAY)
             runSolution(1, ::parseInput, ::solve1, EXAMPLES_1, input)
 
-            fun runPart2(solution: (Day06.GRID, Pair<Int, Int>, Pair<Int, Int>, Pair<Int, Int>, Int) -> String) {
+            fun runPart2(solution: (Day06.GRID, Pos2d, Pos2d, Pos2d, Int) -> String) {
                 for ((index, example) in EXAMPLES_2.withIndex()) {
                     val (input, expected) = example
                     measureTime {
-                        val exampleAnswer = solution(parseInput(input), 11 to 20, 10 to 22, 12 to 20, 7)
+                        val exampleAnswer = solution(parseInput(input), Pos2d(11, 20), Pos2d(10, 22), Pos2d(12, 20), 7)
                         check(
                             exampleAnswer == expected,
                         ) { "Part 2 example ${index + 1} failed. Expected '$expected', got '$exampleAnswer'" }
                     }.also { println("Part 2 example ${index + 1} finished in $it") }
                 }
                 measureTime {
-                    val answer = solution(parseInput(input), 47 to 30, 29 to 59, 56 to 35, 2026)
+                    val answer = solution(parseInput(input), Pos2d(47, 30), Pos2d(29, 59), Pos2d(56, 35), 2026)
                     check(answer !in readWrongAnswers(YEAR, DAY, 2)) { "WRONG answer: $answer" }
                     println(answer)
                 }.also { println("Part 2 finished in $it") }
@@ -87,9 +84,9 @@ object Day06 {
 
     fun solve2At(
         input: GRID,
-        pos1: Pair<Int, Int>,
-        pos2: Pair<Int, Int>,
-        pos3: Pair<Int, Int>,
+        pos1: Pos2d,
+        pos2: Pos2d,
+        pos3: Pos2d,
         target: Int,
     ): String {
         val corners = input.filter { it.value.size == 2 }
@@ -103,13 +100,13 @@ object Day06 {
             input.keys.associateWith {
                 val x = (corner3Distances[it]!! - corner1Distances[it]!!) / 2
                 val y = (corner2Distances[it]!! - corner1Distances[it]!!) / 2
-                x to y
+                Pos2d(x, y)
             }
 
         // fix 1 to required destination by translation
-        val dx1 = pos1.first - coordinates[1]!!.first
-        val dy1 = pos1.second - coordinates[1]!!.second
-        val coordinates1 = coordinates.mapValues { (_, it) -> it.first + dx1 to it.second + dy1 }
+        val dx1 = pos1.x - coordinates[1]!!.x
+        val dy1 = pos1.y - coordinates[1]!!.y
+        val coordinates1 = coordinates.mapValues { (_, it) -> it.move(dx1, dy1) }
         check(coordinates1[1] == pos1) { "Error during fixing 1 in place: expected '$pos1', got ${coordinates1[1]}" }
 
         // fix 2 to required destination by flip around 1
@@ -118,20 +115,20 @@ object Day06 {
                 coordinates1
             } else {
                 val coord2 = coordinates1[2]!!
-                val diff1to2 = coord2.first - pos1.first to coord2.second - pos1.second
-                val diff1to2Target = pos2.first - pos1.first to pos2.second - pos1.second
+                val diff1to2 = coord2.vectorTo(pos1)
+                val diff1to2Target = pos2.vectorTo(pos1)
 
-                val swapXY = diff1to2.first.absoluteValue == diff1to2Target.second.absoluteValue
-                val diff1to2Swapped = if (swapXY) diff1to2.second to diff1to2.first else diff1to2
-                val flipX = diff1to2Swapped.first.sign != diff1to2Target.first.sign
-                val flipY = diff1to2Swapped.second.sign != diff1to2Target.second.sign
+                val swapXY = diff1to2.x.absoluteValue == diff1to2Target.y.absoluteValue
+                val diff1to2Swapped = if (swapXY) Pos2d(diff1to2.y, diff1to2.x) else diff1to2
+                val flipX = diff1to2Swapped.x.sign != diff1to2Target.x.sign
+                val flipY = diff1to2Swapped.y.sign != diff1to2Target.y.sign
 
                 coordinates1.mapValues { (_, it) ->
-                    val diff1toX = it.first - pos1.first
-                    val diffToY = it.second - pos1.second
+                    val diff1toX = it.x - pos1.x
+                    val diffToY = it.y - pos1.y
                     val dx = (if (swapXY) diffToY else diff1toX) * (if (flipX) -1 else 1)
                     val dy = (if (swapXY) diff1toX else diffToY) * (if (flipY) -1 else 1)
-                    (pos1.first + dx) to (pos1.second + dy)
+                    pos1.move(dx, dy)
                 }
             }
         check(coordinates2[2] == pos2) { "Error during fixing 2 in place: expected '$pos2', got ${coordinates2[2]}" }
@@ -142,27 +139,29 @@ object Day06 {
                 coordinates2
             } else {
                 val coord1 = coordinates2[1]!!
-                val vector1to2 = coordinates2[2]!!.first - coord1.first to coordinates2[2]!!.second - coord1.second
+                val vector1to2 = coordinates2[2]!!.vectorTo(coord1)
                 coordinates2.mapValues { (_, it) ->
-                    val vector1toIt = it.first - coord1.first to it.second - coord1.second
+                    val vector1toIt = it.vectorTo(coord1)
                     val reflectionCoefficient =
                         2 *
-                            (vector1toIt.first * vector1to2.first + vector1toIt.second * vector1to2.second) /
-                            (vector1to2.first * vector1to2.first + vector1to2.second * vector1to2.second)
-                    (reflectionCoefficient * vector1to2.first - vector1toIt.first) to
-                        (reflectionCoefficient * vector1to2.second - vector1toIt.second)
+                            (vector1toIt.x * vector1to2.x + vector1toIt.y * vector1to2.y) /
+                            (vector1to2.x * vector1to2.x + vector1to2.y * vector1to2.y)
+                    Pos2d(
+                        (reflectionCoefficient * vector1to2.x - vector1toIt.x),
+                        (reflectionCoefficient * vector1to2.y - vector1toIt.y),
+                    )
                 }
             }
         check(coordinates3[3] == pos3) { "Error during fixing 3 in place: expected '$pos3', got ${coordinates3[3]}" }
         val targetPos = coordinates3[target]!!
-        return "${targetPos.first},${targetPos.second}"
+        return "${targetPos.x},${targetPos.y}"
     }
 
     fun solve2AtAlt(
         input: GRID,
-        pos1: Pair<Int, Int>,
-        pos2: Pair<Int, Int>,
-        pos3: Pair<Int, Int>,
+        pos1: Pos2d,
+        pos2: Pos2d,
+        pos3: Pos2d,
         target: Int,
     ): String {
         val corners = input.filter { it.value.size == 2 }
@@ -176,13 +175,13 @@ object Day06 {
             input.keys.associateWith {
                 val x = (corner3Distances[it]!! - corner1Distances[it]!!) / 2
                 val y = (corner2Distances[it]!! - corner1Distances[it]!!) / 2
-                x to y
+                Pos2d(x, y)
             }
 
         // fix 1 to required destination by translation
-        val dx1 = pos1.first - coordinates[1]!!.first
-        val dy1 = pos1.second - coordinates[1]!!.second
-        val coordinates1 = coordinates.mapValues { (_, it) -> it.first + dx1 to it.second + dy1 }
+        val dx1 = pos1.x - coordinates[1]!!.x
+        val dy1 = pos1.y - coordinates[1]!!.y
+        val coordinates1 = coordinates.mapValues { (_, it) -> it.move(dx1, dy1) }
         check(coordinates1[1] == pos1) { "Error during fixing 1 in place: expected '$pos1', got ${coordinates1[1]}" }
 
         return if (coordinates1[2] != pos2 || coordinates1[3] != pos3) {
@@ -190,7 +189,7 @@ object Day06 {
             solve2AtAlt(input, pos1, pos2, pos3, target)
         } else {
             val targetPos = coordinates1[target]!!
-            "${targetPos.first},${targetPos.second}"
+            "${targetPos.x},${targetPos.y}"
         }
     }
 
